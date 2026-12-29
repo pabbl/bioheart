@@ -53,3 +53,28 @@
 
 /* deitado e baixo: a moldura de foco do botão principal não sobe no letreiro */
 @media (orientation: landscape) and (max-height: 520px) { #menu .principal { margin-top: 8px; } }
+
+/* missões: marca quadrada de prontuário, na tela Fases, na pausa e no resultado */
+.missoes { list-style: none; display: grid; gap: 4px; width: min(100%, 420px); text-align: left; font: 600 14px/1.35 system-ui, sans-serif; color: #e7ccbc; }
+.missoes:empty { display: none; }
+.missoes li, .fase-missao { position: relative; padding-left: 20px; }
+.fase-missao { padding-left: 24px; font-size: 13px; color: #d5bfc0; }
+.missoes li::before, .fase-missao::before { content: ''; position: absolute; left: 0; top: .22em; width: 12px; height: 12px; border: 2px solid #b0707c; background: #1e1018; }
+.fase-missao::before { left: 4px; }
+.missoes .cumprida, .fase-missao.cumprida { color: #cdeca8; }
+.cumprida::before { background: #bce990 !important; border-color: #bce990 !important; }
+.cumprida::after { content: ''; position: absolute; left: 4px; top: .36em; width: 4px; height: 7px; border: solid #18261a; border-width: 0 2px 2px 0; transform: rotate(40deg); }
+.fase-missao.cumprida::after { left: 8px; }
+#resultado-premio { width: min(100%, 420px); padding: 9px 12px; background: #3a2a12; border: 1px solid #ffce78; color: #ffe2a8; font: 700 15px/1.35 system-ui, sans-serif; }
+#modos-fases { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+#modos-fases[hidden] { display: none; }
+#modos-fases p { font: 600 14px/1.35 system-ui, sans-serif; color: #d5bfc0; }
+#modos-fases button { min-height: 44px; padding: 8px 14px; border: 2px solid #85303e; font: 750 15px/1.25 system-ui, sans-serif; text-shadow: none; }
+#modos-fases [aria-pressed="true"] { background: #ffce78; color: #2b1010; border-color: #ffce78; }
+#fases.pesadelo .fase:not(.fechada) { border-color: #9b6cff; background: #1c1230; }
+#fases.pesadelo .fase.atual { background: #2b1a4c; }
+@media (max-width: 620px) { .fase-missao { grid-column: 1 / -1; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .missoes { font-size: 13px; gap: 2px; }
+  #resultado-missoes, #pausa-missoes { grid-template-columns: repeat(3, auto); width: auto; gap: 2px 12px; }
+}

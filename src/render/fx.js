@@ -94,7 +94,7 @@ export function createFx() {
       const side = (a.id+phase)%2 ? -1 : 1;
       const x = Math.round(a.x-a.dirX*1.2+(horizontal?0:side));
       const y = Math.round(a.y-a.dirY*1.2+(horizontal?side:0));
-      const heavy = a.type==='brutamontes' || a.type==='estufado';
+      const heavy = a.type==='blindado' || a.type==='brutamontes' || a.type==='estufado';
       tracks.push({x,y,horizontal,heavy,quiet:(i+phase)%2===0,age:0,life:6300+Math.min(2400,moving.length*80)});
       if (tracks.length>MAX_TRACKS) tracks.shift();
     }
@@ -106,8 +106,27 @@ export function createFx() {
       spray(e.x, e.y, 10, '#ffd99a', { up: 24, life: 480, glow: true, omitReduced: true });
     },
     'boss-converted'(e) {
+      shake = Math.max(shake, 3);
       ring(e.x, e.y, 28, BLOOD.edge, 460);
       spray(e.x, e.y - 9, 12, '#ffb644', { speed: 49, gravity: 105, life: 510, omitReduced: true });
+    },
+    'guard-bitten'(e) {
+      spray(e.x, e.y - 7, 9, BLOOD.red, { speed: 34, up: 12, gravity: 80, life: 340, omitReduced: true });
+      ring(e.x, e.y - 5, 9, BLOOD.edge, 220);
+      shake = Math.max(shake, 0.8);
+    },
+    'guard-converted'(e) {
+      ring(e.x, e.y - 3, 26, '#ffc367', 520);
+      ring(e.x, e.y - 3, 15, SPORE_CORE, 320);
+      spray(e.x, e.y - 7, 20, '#cdd8ec', { speed: 56, up: 26, gravity: 130, life: 520 });
+      spray(e.x, e.y - 7, 12, SPORE, { speed: 40, up: 20, life: 520, size: 2, glow: true });
+      splat(e.x, e.y + 1, 2, 10200);
+      text(e.x, e.y - 24, t('fx.guardDown'), '#ffd98a', 1100);
+      shake = Math.max(shake, 2.6);
+    },
+    armor(e) {
+      spray(e.x, e.y - 7, 10, '#e8f0ff', { speed: 52, up: 14, gravity: 110, life: 260, glow: true });
+      ring(e.x, e.y - 6, 8, '#cdd8ec', 200);
     },
     dosed(e) {
       spray(e.x, e.y - 7, 18, PAL.hematoma, { speed: 34, up: 16, life: 520, glow: true });
@@ -212,8 +231,9 @@ export function createFx() {
       shake = Math.max(shake, 3.2);
     },
     scream(e) {
-      ring(e.x, e.y - 8, ZOMBIE.berrante.scream, PAL.cal, 460);
-      ring(e.x, e.y - 8, ZOMBIE.berrante.scream * 0.65, PAL.hematoma, 340);
+      const reach = e.reach ?? ZOMBIE.berrante.scream;
+      ring(e.x, e.y - 8, reach, PAL.cal, 460);
+      ring(e.x, e.y - 8, reach * 0.65, PAL.hematoma, 340);
       text(e.x, e.y - 22, '!!', PAL.cal, 600);
       shake = Math.max(shake, 1.2);
     },
@@ -226,7 +246,7 @@ export function createFx() {
       tracers.push({ x0: e.x, y0: e.y - 7, x1: e.tx, y1: e.ty - 6, age: 0, life: 150 });
       spray(e.x + Math.sign(e.tx - e.x) * 4, e.y - 7, 9, '#fff0c0', { speed: 46, gravity: 0, life: 120, glow: true });
       spray(e.tx, e.ty - 6, 8, PAL.sirene, { speed: 30, up: 10, life: 320, glow: true });
-      shake = Math.max(shake, 0.9);
+      shake = Math.max(shake, e.guardType === 'atirador' || e.guardType === 'choque' ? 1.8 : 0.9);
     },
     cut(e) {
       spray(e.x, e.y - 8, 34, '#ffe9a8', { speed: 66, up: 34, gravity: 170, life: 520, glow: true });

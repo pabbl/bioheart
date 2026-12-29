@@ -1,10 +1,10 @@
 // Progresso local. O storage é a fronteira: tudo que sai dele é conferido aqui.
 
 import { SPECIALS } from '../sim/catalogo.js';
+import { MISSION_IDS, MISSION_REWARD } from '../sim/missoes.js';
 
 export const SAVE_KEY = 'breu.save';
 const SAVE_LOCK = 'bioheart.specials'; // nome antigo, compartilhado com todas as escritas
-const MAX_LEVEL = 2;
 
 /** @type {{id:keyof import('../contrato.js').Upgrades,name:string,text:string,cost:[number,number]}[]} */
 export const UPGRADES = [
@@ -14,6 +14,8 @@ export const UPGRADES = [
   { id: 'dose', name: 'Dose extra', text: 'Mais 1 dose por partida a cada nível.', cost: [60, 145] },
   { id: 'rastroDenso', name: 'Rastro denso', text: 'O raio do Rastro aumenta 1 px por nível, até o mesmo limite da mutação.', cost: [42, 95] },
   { id: 'olfato', name: 'Olfato predatório', text: 'A distância de corrida em perseguição aumenta 6 px por nível, até o mesmo limite da mutação.', cost: [45, 105] },
+  { id: 'presa', name: 'Presa de aço', text: 'Vigias, choque e atiradores caem com 1 mordida a menos por nível.', cost: [55, 130] },
+  { id: 'saque', name: 'Saque', text: 'Cada pessoa transformada larga R$ 1 a mais por nível.', cost: [50, 125] },
 ];
 
 /** @returns {import('../contrato.js').SaveData} */
@@ -22,7 +24,7 @@ export function defaultSave() {
     version: 3,
     campaignGeneration: 0,
     money: 0,
-    upgrades: { fuse: 0, strain: 0, longdark: 0, dose: 0, rastroDenso: 0, olfato: 0 },
+    upgrades: { fuse: 0, strain: 0, longdark: 0, dose: 0, rastroDenso: 0, olfato: 0, presa: 0, saque: 0 },
     best: {},
     settings: { sound: true, motion: true, musicVolume: 70, effectsVolume: 80 },
     specials: { unlocked: [], equipped: null },
@@ -44,6 +46,12 @@ export function normalizeVolume(value, fallback) {
 
 const count = (value, max = Number.MAX_SAFE_INTEGER) => (Number.isInteger(value) && value > 0 ? Math.min(value, max) : 0);
 
+/** `missions` só aparece quando há alguma cumprida: saves antigos continuam idênticos. */
+function validRecord({ stars, converted, missions }) {
+  const done = Array.isArray(missions) ? MISSION_IDS.filter((id) => missions.includes(id)) : [];
+  return { stars: count(stars, 3), converted: count(converted), ...(done.length ? { missions: done } : {}) };
+}
+
 /** null distingue uma leitura bloqueada de um save novo/corrompido. */
 export function readSave(storage) {
   let value, raw;
@@ -58,12 +66,12 @@ export function readSave(storage) {
 
   save.campaignGeneration = raw.version === save.version ? count(raw.campaignGeneration) : 0;
   save.money = count(raw.version === 1 ? raw.samples : raw.money);
-  for (const id of Object.keys(save.upgrades)) save.upgrades[id] = count(raw.upgrades?.[id], MAX_LEVEL);
+  for (const { id, cost } of UPGRADES) save.upgrades[id] = count(raw.upgrades?.[id], cost.length);
   if (isObject(raw.best)) {
     save.best = Object.fromEntries(
       Object.entries(raw.best)
         .filter(([, record]) => isObject(record))
-        .map(([id, record]) => [id, { stars: count(record.stars, 3), converted: count(record.converted) }]),
+        .map(([id, record]) => [id, validRecord(record)]),
     );
   }
   if (raw.version === save.version) save.specials = validSpecials(raw.specials);
@@ -98,17 +106,25 @@ export function writeSave(storage, data) {
 }
 
 /**
- * Prêmio: 1 a cada 3 conversões, 4 por estrela e 6 de bônus por estrela inédita na fase.
- * @returns {{data: import('../contrato.js').SaveData, gained: number}}
+ * Prêmio: 1 a cada 3 conversões, 4 por estrela, 6 por estrela inédita e 15 por missão inédita na fase.
+ * No Pesadelo a parte da partida (sem as missões) vale 50% a mais. Vencer com o chefe convertido libera o recruta.
+ * @returns {{data: import('../contrato.js').SaveData, gained: number, recruit?: string}}
  */
-export function applyResult(data, levelId, { status, stars, converted, money }) {
+export function applyResult(data, levelId, { status, stars, converted, money, missions = [], recruit = null, nightmare = false }) {
   if (status !== 'won' && status !== 'lost') return { data, gained: 0 };
   const best = Object.hasOwn(data.best, levelId) ? data.best[levelId] : { stars: 0, converted: 0 };
-  const gained = count(money) + Math.floor(converted / 3) + 4 * stars + 6 * Math.max(0, stars - best.stars);
-  const record = { stars: Math.max(best.stars, stars), converted: Math.max(best.converted, converted) };
+  const fresh = missions.filter((id) => !best.missions?.includes(id));
+  const base = count(money) + Math.floor(converted / 3) + 4 * stars + 6 * Math.max(0, stars - best.stars);
+  const gained = Math.round(base * (nightmare ? 1.5 : 1)) + MISSION_REWARD * fresh.length;
+  const record = validRecord({ stars: Math.max(best.stars, stars), converted: Math.max(best.converted, converted),
+    missions: [...(best.missions ?? []), ...fresh] });
+  const owned = validSpecials(data.specials);
+  const joins = status === 'won' && SPECIALS.some((s) => s.boss && s.id === recruit) && !owned.unlocked.includes(recruit);
   return {
-    data: { ...data, money: Math.min(Number.MAX_SAFE_INTEGER, data.money + gained), best: { ...data.best, [levelId]: record } },
+    data: { ...data, money: Math.min(Number.MAX_SAFE_INTEGER, data.money + gained), best: { ...data.best, [levelId]: record },
+      ...(joins ? { specials: { ...owned, unlocked: [...owned.unlocked, recruit] } } : {}) },
     gained,
+    ...(joins ? { recruit } : {}),
   };
 }
 
@@ -150,7 +166,7 @@ export function transactUpgrade(storage, data, id) {
 export function buySpecial(data, id) {
   const special = SPECIALS.find(entry => entry.id === id);
   const owned = validSpecials(data.specials);
-  if (!special || owned.unlocked.includes(id)
+  if (!special || special.boss || owned.unlocked.includes(id)
       || !Number.isSafeInteger(data.money) || data.money < special.cost) return null;
   return { ...data, version: 3, money: data.money - special.cost,
     specials: { ...owned, unlocked: [...owned.unlocked, id] } };

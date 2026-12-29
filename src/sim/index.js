@@ -1,7 +1,7 @@
 // API da simulação (ver src/contrato.js). Sem DOM, relógio ou Math.random.
-import { CIVIL, RULES, TECH, TICK_RATE, ZOMBIE, UPGRADE_EFFECT, seconds } from './config.js';
+import { CIVIL, RULES, TECH, TICK_RATE, UPGRADE_EFFECT, seconds } from './config.js';
 import { blocked, canSee, sectorAt } from './geometry.js';
-import { canBeInfected, infect, specialAvailable } from './infection.js';
+import { canBeInfected, infect, kindOf, specialAvailable } from './infection.js';
 import { updateCivil } from './civil.js';
 import { separate, updateZombie } from './zombie.js';
 import { updateGuard, updateTechnician } from './defenders.js';
@@ -24,7 +24,7 @@ export { TICK_RATE, canSee, sectorAt };
  * nextId, techWait. Nos atores: t, cd, path, target, homeX/Y, fromX/Y, route, wp.
  */
 export function createGame(level, upgrades = {}, seed = level.seed, equippedSpecialId = null) {
-  const up = { fuse: 0, strain: 0, longdark: 0, dose: 0, rastroDenso: 0, olfato: 0, ...upgrades };
+  const up = { fuse: 0, strain: 0, longdark: 0, dose: 0, rastroDenso: 0, olfato: 0, presa: 0, saque: 0, ...upgrades };
   const rank = value => Number.isInteger(value) ? Math.max(0, Math.min(2, value)) : 0;
   const trailRank = rank(up.rastroDenso), senseRank = rank(up.olfato);
   const state = {
@@ -60,6 +60,10 @@ export function createGame(level, upgrades = {}, seed = level.seed, equippedSpec
     speedMul: level.noBlackout ? 1 + UPGRADE_EFFECT.hordeSpeed * up.longdark : 1,
     trailBonus: UPGRADE_EFFECT.trailRangeBonus * trailRank,
     senseBonus: UPGRADE_EFFECT.senseRangeBonus * senseRank,
+    fangs: rank(up.presa),
+    dropBonus: rank(up.saque),
+    // o que as missões da fase precisam saber
+    stats: { guards: 0, boss: false, abilities: 0, evolutions: 0, doses: 0 },
     nextId: 1,
     techWait: 0,
   };
@@ -83,8 +87,8 @@ function deployGuards(state, events) {
   while (state.activeRoutes < guards.length) {
     const route = state.activeRoutes;
     if (state.alert < (guardAlerts?.[route] ?? 0)) break;
-    const { x, y } = guards[route].path[0];
-    const guard = addActor(state, 'guard', 'vigia', x, y, 'patrol');
+    const { path: [{ x, y }], type = 'vigia' } = guards[route];
+    const guard = addActor(state, 'guard', type, x, y, 'patrol');
     guard.route = route;
     state.activeRoutes++;
     if (events && route > 0 && state.level.vehicle && !state.containmentArrived) {
@@ -123,6 +127,7 @@ export function step(state, commands = []) {
   if (state.status !== 'playing') return events;
 
   const { converted } = state;
+  const { guards: turned } = state.stats;
   advanceTimers(state);
   restorePower(state, events);
   for (const command of commands) {
@@ -135,14 +140,15 @@ export function step(state, commands = []) {
   const civils = state.actors.filter((a) => a.role === 'civil');
   const infected = state.actors.filter((a) => a.role === 'zombie' && !a.dead);
   const callers = [
-    ...infected.filter((actor) => ZOMBIE[actor.type].draw),
+    ...infected.filter((actor) => kindOf(actor).draw),
     ...civils.filter((actor) => CIVIL[actor.type].draw),
   ];
   for (const civil of civils) updateCivil(state, civil, infected, events, callers);
   activateTrail(state, civils, events);
 
   const zombies = state.actors.filter((a) => a.role === 'zombie' && !a.dead);
-  for (const zombie of zombies) if (!zombie.dead) updateZombie(state, zombie, civils, events);
+  const prey = [...civils, ...state.actors.filter((a) => a.role === 'guard')];
+  for (const zombie of zombies) if (!zombie.dead) updateZombie(state, zombie, prey, events);
   separate(state.level, zombies);
 
   for (const actor of state.actors) {
@@ -152,7 +158,7 @@ export function step(state, commands = []) {
 
   state.actors = state.actors.filter((a) => !a.dead);
   state.tick++;
-  advanceAlert(state, state.converted - converted, events);
+  advanceAlert(state, state.converted - converted + state.stats.guards - turned, events);
   deployGuards(state, events);
   deployBoss(state, events);
   judge(state, events);
@@ -181,6 +187,7 @@ const COMMANDS = {
       return;
     }
     state.doses--;
+    state.stats.doses++;
     if (special) actor.specialCandidate = true;
     infect(actor, RULES.doseIncubation, state);
     events.push({ type: 'dosed', actorId, x: actor.x, y: actor.y, ...(special ? { special: true } : {}) });

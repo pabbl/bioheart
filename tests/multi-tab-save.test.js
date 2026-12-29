@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import * as persist from '../src/persist/save.js';
+import { missionStatus, missionsDone } from '../src/sim/missoes.js';
+import { recordId } from '../src/levels/pesadelo.js';
+import { nightmareOpen } from '../src/ui/stages.js';
 
 const { SAVE_KEY, defaultSave, loadSave, readSave, withSaveLock, transactResult, transactResetCampaign,
   transactSetting, transactUpgrade, transactSpecial } = persist;
@@ -62,7 +65,8 @@ const initial = () => ({
 function tab(storage, locks, mode = 'configuracoes') {
   const save = loadSave(storage);
   const ctx = {
-    ...persist, storage, navigator: { locks }, save, campaignGeneration: save.campaignGeneration, resetPending: false,
+    ...persist, missionStatus, missionsDone, recordId, nightmareOpen, positionOf: entry => LEVELS.findIndex(({ id }) => id === entry.id),
+    storage, navigator: { locks }, save, campaignGeneration: save.campaignGeneration, resetPending: false,
     LEVELS, level: LEVELS[1], replaying: false, app: { mode, back: 'menu', game: null, screenEpoch: 1, gained: 0, matchGeneration: save.campaignGeneration, resultCommit: null },
     confirmCalls: 0, confirm: true, settingsUpdates: 0, renderedResults: [], notices: [],
     t: key => key, $: () => ({}), change: fn => fn(),

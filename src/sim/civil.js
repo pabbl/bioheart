@@ -1,8 +1,8 @@
 // Civil: wander -> alert -> flee -> wander; stunned (grito) e incubating (mordida) interrompem.
-import { CIVIL, RULES, TICK_RATE, ZOMBIE, seconds } from './config.js';
+import { CIVIL, RULES, TICK_RATE, seconds } from './config.js';
 import { blocked, canSee, walkClear } from './geometry.js';
 import { followPath, goTo, stepToward } from './nav.js';
-import { canBeInfected, convert, isDark } from './infection.js';
+import { convert, isDark, kindOf } from './infection.js';
 import { between, rand } from './rng.js';
 
 const TURNS = [0, 0.7, -0.7, 1.5, -1.5, 2.4, -2.4];
@@ -36,6 +36,7 @@ function heal(state, nurse, reach, events) {
     && canSee(state.level, nurse.x, nurse.y, a.x, a.y));
   if (!patient) return;
   calm(patient);
+  delete patient.tip;
   delete patient.specialCandidate; // cura cancela a dose; uma futura dose válida ainda pode recrutar
   nurse.cd = seconds(7);
   const { id: actorId, name, x, y } = patient;
@@ -50,7 +51,7 @@ function followCaller(state, civil, callers, speed) {
     for (const caller of callers) {
       if (caller === civil || (caller.role === 'civil' && caller.mode !== 'wander')) continue;
       const distance = Math.hypot(caller.x - civil.x, caller.y - civil.y);
-      const reach = (CIVIL[caller.type] ?? ZOMBIE[caller.type]).draw
+      const reach = (CIVIL[caller.type] ?? kindOf(caller)).draw
         + (caller.role === 'civil' && caller.bossId === 'maestro' ? 8 : 0);
       if (distance <= reach && distance < nearest && canSee(state.level, civil.x, civil.y, caller.x, caller.y)) {
         best = caller;

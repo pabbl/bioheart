@@ -52,13 +52,14 @@ export const BERLIM = {
   ],
   guards:[
     route([13,10],[14,19],[14,25],[14,34],[25,35]),
-    route([39,11],[45,19],[42,21],[42,27],[44,34]),
+    { ...route([39,11],[45,19],[42,21],[42,27],[44,34]), type: 'atirador' },
     route([66,19],[78,24],[70,24],[69,34],[65,35]),
-    route([28,24],[28,35],[44,35],[54,35],[54,24]),
+    { ...route([28,24],[28,35],[44,35],[54,35],[54,24]), type: 'choque' },
   ],
   technicianSpawn:point(78,35),
   boss:{id:'sentinela',name:'A Sentinela',type:'enfermeiro',alert:0.45,spawn:point(42,21)},
   vehicle:'truck',
   guardAim:1.35,guardReload:3.7,guardAlerts:[0,0.18,0.42,0.65],
+  missions: [{ id: 'chefe' }, { id: 'vigias', n: 3 }, { id: 'relogio', n: 90 }],
   doses:4,cuts:0,noBlackout:true,cutSeconds:10,refundEvery:12,stars:[36,59,72],
 };

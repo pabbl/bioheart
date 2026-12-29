@@ -110,6 +110,7 @@ export const FEIRA = {
   guardAim: 1.65,
   guardReload: 4.2,
   guardAlerts: [0, 0.25, 0.5],
+  missions: [{ id: 'chefe' }, { id: 'vigias', n: 1 }, { id: 'relogio', n: 75 }],
   doses: 3,
   cuts: 0,
   noBlackout: true,

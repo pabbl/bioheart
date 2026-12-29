@@ -1,5 +1,5 @@
 // Compõe um quadro a partir do estado. Só lê o estado; o que ele guarda é animação.
-import { burstRadius, inBurst } from '../sim/infection.js';
+import { bitesToFall, burstRadius, inBurst, kindOf } from '../sim/infection.js';
 import { trailRadius } from '../sim/partida.js';
 import { PAL, mix, makeCanvas } from './palette.js';
 import { drawText, measure } from './font.js';
@@ -7,9 +7,9 @@ import { buildCity, drawMiniNumber, BLEED_X, BLEED_Y } from './city.js';
 import { buildLight } from './light.js';
 import { createFx } from './fx.js';
 import { createArrivals } from './arrival.js';
-import { spriteFor, facingOf, drawEye, infectionMark, propSprite } from './sprites.js';
+import { spriteFor, regaliaOf, facingOf, drawEye, infectionMark, propSprite } from './sprites.js';
 import { sectorAt, TICK_RATE } from '../sim/index.js';
-import { CIVIL, ZOMBIE, RULES, GUARD } from '../sim/config.js';
+import { CIVIL, DEFENDER, RULES } from '../sim/config.js';
 import { t, td, getLang } from '../ui/i18n.js';
 
 const STEPS = [1, 0, 2, 0];
@@ -129,7 +129,7 @@ export function createScene(level) {
         const running = actor.role === 'zombie' && state.frenzyTicks > 0;
         const pace = running ? 62 : actor.mode === 'flee' || actor.type === 'disparado' ? 75 : 130;
         const frame = actor.moving ? STEPS[(Math.floor(clock / pace) + actor.id) % 4] : 0;
-        const img = spriteFor(actor.type, actor.id, facingOf(actor.dirX, actor.dirY), frame, level.theme, actor.role === 'civil' ? actor.bossId : undefined);
+        const img = spriteFor(actor.type, actor.id, facingOf(actor.dirX, actor.dirY), frame, level.theme, regaliaOf(actor));
         const bob = frame && !reduced ? 1 : 0;
         return {
           actor, x, y, img, dark: darkAt(dark, x, y),
@@ -198,7 +198,7 @@ export function createScene(level) {
     const near = (a) => Math.hypot(a.x - victim.x, a.y - victim.y);
     // mordida tem alcance curto; além dele, quem infectou foi a cusparada
     if (state.actors.some((a) => a.role === 'zombie' && near(a) <= RULES.contact + 3)) return;
-    const from = state.actors.find((a) => a.type === 'cuspidor' && near(a) <= ZOMBIE.cuspidor.spit + 3);
+    const from = state.actors.find((a) => a.type === 'cuspidor' && near(a) <= kindOf(a).spit + 3);
     if (from) fx.glob(from.x, from.y - 8, victim.x, victim.y - 6);
   }
 
@@ -224,7 +224,7 @@ export function createScene(level) {
       const { type, role, id } = a.actor;
       const calling = type === 'chamador';
       if (!calling && !(type === 'pregador' && role === 'civil')) continue;
-      const reach = calling ? ZOMBIE.chamador.draw : CIVIL.pregador.draw + (a.actor.bossId === 'maestro' ? 8 : 0);
+      const reach = calling ? kindOf(a.actor).draw : CIVIL.pregador.draw + (a.actor.bossId === 'maestro' ? 8 : 0);
       const p = ((clock + id * 370) % 2200) / 900;
       if (p >= 1) continue;
       dotted(ctx, Math.round(a.x) - camX, Math.round(a.y) - camY - 2, reach * p, reach * p * 0.6,
@@ -434,23 +434,37 @@ export function createScene(level) {
         px(PAL.hematoma, cx + 1, top - 4, 1, 2);
       } else if (actor.role === 'guard') {
         px('#fff0c0', cx + (actor.dirX < -0.3 ? -4 : 4), top + 8, 1, 1);
+        if (actor.bites) {
+          // mordidas que ainda faltam, uma pinta por mordida
+          const left = bitesToFall(state, actor) - actor.bites;
+          for (let i = 0; i < left; i++) {
+            px(PAL.breu, cx - left * 2 + i * 4, top - 9, 4, 4);
+            px(PAL.sodio, cx - left * 2 + i * 4 + 1, top - 8, 2, 2);
+          }
+        }
         if (actor.mode === 'aim') {
-          const time = (level.guardAim ?? GUARD.aim) * (state.evolved.apagao ? 1.2 : 1);
-          const remaining = Math.max(0, actor.t / Math.round(time * TICK_RATE));
+          const remaining = Math.max(0, actor.t / actor.aimFor);
           px(PAL.breu, cx - 5, top - 4, 11, 3);
           px(remaining < 0.25 ? '#ffefe2' : PAL.sirene, cx - 4, top - 3, Math.ceil(9 * remaining));
           const target = byId.get(actor.target);
-          if (target) dashed(ctx, PAL.sirene, cx, top + 8, target.left + (target.img.width >> 1), target.top + 8, clock / 40);
+          if (target) {
+            const tx = target.left + (target.img.width >> 1);
+            // a mira do atirador é uma linha cheia e longa: dá para ver de onde vem antes do tiro
+            if (actor.type === 'atirador') dashed(ctx, remaining < 0.25 ? '#ffefe2' : '#ff5a5a', cx, top + 8, tx, target.top + 8, 0, 1);
+            else dashed(ctx, PAL.sirene, cx, top + 8, tx, target.top + 8, clock / 40);
+            if (actor.type === 'choque') ring(ctx, tx, target.top + 14, DEFENDER.choque.spread, DEFENDER.choque.spread * 0.7, PAL.sirene);
+          }
         }
       }
     }
   }
 
-  function dashed(ctx, color, x0, y0, x1, y1, phase) {
+  function dashed(ctx, color, x0, y0, x1, y1, phase, on = 3) {
     const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
     ctx.fillStyle = color;
+    const every = on === 1 ? 1 : 6;
     for (let i = 4; i <= steps; i++) {
-      if ((i - (phase | 0)) % 6 < 3) ctx.fillRect(Math.round(x0 + ((x1 - x0) * i) / steps), Math.round(y0 + ((y1 - y0) * i) / steps), 1, 1);
+      if ((i - (phase | 0)) % every < on) ctx.fillRect(Math.round(x0 + ((x1 - x0) * i) / steps), Math.round(y0 + ((y1 - y0) * i) / steps), 1, 1);
     }
   }
 

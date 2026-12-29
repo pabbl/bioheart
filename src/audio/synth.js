@@ -579,6 +579,16 @@ export function createSynth() {
       tone({ type: 'sine', from: 170, to: 50, duration: 0.14, gain: 0.35 });
     },
     died: deathImpact,
+    armor: () => {
+      tone({ type: 'triangle', from: 1480, to: 1120, duration: 0.07, gain: 0.12 });
+      tone({ type: 'sine', from: 2210, to: 1980, at: 0.01, duration: 0.12, gain: 0.06 });
+    },
+    'guard-bitten': () => noise({ duration: 0.12, from: 900, to: 260, q: 1.4, gain: 0.26 }),
+    'guard-converted': () => {
+      noise({ duration: 0.2, type: 'lowpass', from: 1500, to: 160, gain: 0.42 });
+      tone({ type: 'triangle', from: 196, to: 98, duration: 0.24, gain: 0.24 });
+      tone({ type: 'triangle', from: 294, to: 392, at: 0.14, duration: 0.22, gain: 0.14 });
+    },
     burst: () => {
       noise({ duration: 0.45, type: 'lowpass', from: 1800, to: 90, gain: 0.55 });
       tone({ type: 'sine', from: 90, to: 34, duration: 0.45, gain: 0.45 });

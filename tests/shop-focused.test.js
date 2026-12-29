@@ -140,11 +140,12 @@ test('loja permanente mostra desbloqueio, equipamento, retratos e preços reais 
   assert.equal(cards().length,SPECIALS.length);
   for(const entry of SPECIALS){
     const card=cards().find(n=>n.dataset.special===entry.id);
-    assert.equal(value(card,'especial-preco'),`R$ ${entry.cost}`);
+    if(entry.boss) assert.match(value(card,'especial-preco'),/chefe/);
+    else assert.equal(value(card,'especial-preco'),`R$ ${entry.cost}`);
     const action=card.children[2];
     assert.equal(action.dataset.acao,'comprar-especial');
     assert.equal(action.dataset.id,entry.id);
-    assert.equal(action.disabled,save.money<entry.cost);
+    assert.equal(action.disabled,!!entry.boss||save.money<entry.cost);
     assert.match(card.children[0].children[0].src,/^data:image\/png;base64,/);
   }
 

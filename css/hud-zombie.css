@@ -851,3 +851,12 @@ body:has(#evoluir:not([hidden])) #manchete { visibility: hidden; pointer-events:
   #menu .autor { right: 4vw; bottom: max(9px, env(safe-area-inset-bottom)); padding-right: 7px; gap: 6px; }
   #menu nav .opcao { font-size: 15px; }
 }
+
+/* Tela larga: implantes em duas colunas e os oito tanques em duas fileiras de quatro. */
+@media (min-width: 1000px) {
+  .loja-bancada { grid-template-columns: 1fr; gap: 14px; }
+  #lista-melhorias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+  #melhorias #lista-especiais { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #melhorias .especial-retrato { min-height: 84px; }
+  .especial-retrato img { width: 72px; height: 81px; }
+}

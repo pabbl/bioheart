@@ -16,7 +16,7 @@ test('o que foi gravado volta igual', () => {
   const data = {
     ...defaultSave(),
     money: 41,
-    upgrades: { fuse: 2, strain: 0, longdark: 1, dose: 0, rastroDenso: 1, olfato: 2 },
+    upgrades: { fuse: 2, strain: 0, longdark: 1, dose: 0, rastroDenso: 1, olfato: 2, presa: 0, saque: 0 },
     best: { feira: { stars: 2, converted: 33 } },
     settings: { sound: false, motion: false, musicVolume: 35, effectsVolume: 0 },
   };
@@ -44,7 +44,7 @@ test('campo estragado volta ao padrão sem perder o resto', () => {
     version: 3,
     campaignGeneration: 0,
     money: 0,
-    upgrades: { fuse: 2, strain: 0, longdark: 0, dose: 1, rastroDenso: 0, olfato: 0 },
+    upgrades: { fuse: 2, strain: 0, longdark: 0, dose: 1, rastroDenso: 0, olfato: 0, presa: 0, saque: 0 },
     best: { feira: { stars: 3, converted: 12 } },
     settings: { sound: true, motion: false, musicVolume: 70, effectsVolume: 80 },
     specials: { unlocked: [], equipped: null },
@@ -106,7 +106,7 @@ test('migra amostras na mesma chave e deposita o saldo restante com o prêmio', 
   const storage = memoria(JSON.stringify(v1));
   const { samples, ...rest } = v1;
   const migrated = loadSave(storage);
-  assert.deepEqual(migrated, { ...rest, version: 3, campaignGeneration: 0, money: samples, upgrades: { ...rest.upgrades, rastroDenso: 0, olfato: 0 }, settings: { ...rest.settings, musicVolume: 70, effectsVolume: 80 }, specials: { unlocked: [], equipped: null } });
+  assert.deepEqual(migrated, { ...rest, version: 3, campaignGeneration: 0, money: samples, upgrades: { ...rest.upgrades, rastroDenso: 0, olfato: 0, presa: 0, saque: 0 }, settings: { ...rest.settings, musicVolume: 70, effectsVolume: 80 }, specials: { unlocked: [], equipped: null } });
   const { data, gained } = applyResult(migrated, 'feira', { status: 'lost', stars: 0, converted: 3, money: 7 });
   assert.equal(gained, 8);
   assert.equal(data.money, 49);

@@ -9,6 +9,7 @@ import { t, td } from './i18n.js';
 import { abilityName, powerIconURL, ABILITY_KEYS } from './powers.js';
 import { ABILITIES, SPECIALS } from '../sim/catalogo.js';
 import { RULES, ZOMBIE } from '../sim/config.js';
+import { LEVELS } from '../levels/index.js';
 
 const NAMES = ['menu', 'fases', 'como', 'melhorias', 'configuracoes', 'pausa', 'resultado', 'evoluir'];
 
@@ -33,6 +34,20 @@ export function createScreens(doc, { onAction }) {
   let open = null;
   let result = null;
   let time = 0;
+  /** Lista de missões com marca de cumprida; o estado também vai em texto para leitor de tela. */
+  const paintMissions = (box, missions) => {
+    if (!box) return;
+    box.replaceChildren(...missions.map(({ id, n, done }) => {
+      const li = doc.createElement('li');
+      li.className = done ? 'cumprida' : '';
+      li.textContent = t(`mission.${id}`, n);
+      const status = doc.createElement('span');
+      status.className = 'so-leitor';
+      status.textContent = ', ' + t(done ? 'mission.done' : 'mission.open');
+      li.append(status);
+      return li;
+    }));
+  };
   let feeds = []; // imagens da tela Fases à espera de pintura, uma por quadro
 
   doc.addEventListener('click', (e) => {
@@ -87,7 +102,11 @@ export function createScreens(doc, { onAction }) {
       const name = td('levels', level.id, 'name', level.name);
       if ($('recorde')) $('recorde').textContent = name;
     },
-    stages(list) {
+    missions(list) { paintMissions($('pausa-missoes'), list); },
+    stages(list, mode = 'campanha', nightmare = false) {
+      $('modos-fases').hidden = !nightmare;
+      sections.fases.classList.toggle('pesadelo', mode === 'pesadelo');
+      for (const button of $('modos-fases').querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.id === mode));
       const done = list.filter((stage) => stage.state === 'vencida').length;
       $('fases-progresso').textContent = t('stages.progress', done, list.length);
       const focus = list.find((stage) => stage.state === 'atual') ?? list[0];
@@ -122,6 +141,14 @@ export function createScreens(doc, { onAction }) {
         );
         if (state !== 'fechada') button.append(text('fase-dado', t('stages.boss', t(`boss.${level.boss.id}`))));
         if (record) button.append(text('fase-dado fase-recorde', t('stages.record', record)));
+        if (state !== 'fechada') {
+          for (const { id, n } of level.missions) {
+            const done = stage.missions.includes(id);
+            const line = text(`fase-dado fase-missao${done ? ' cumprida' : ''}`, t(`mission.${id}`, n));
+            line.append(text('so-leitor', ', ' + t(done ? 'mission.done' : 'mission.open')));
+            button.append(line);
+          }
+        }
         const item = doc.createElement('li');
         item.append(button);
         return item;
@@ -263,7 +290,7 @@ export function createScreens(doc, { onAction }) {
         if (!owned) {
           const price = doc.createElement('strong');
           price.className = 'especial-preco';
-          price.textContent = `R$ ${entry.cost}`;
+          price.textContent = entry.boss ? t('special.fromBoss', td('levels', entry.boss, 'name', LEVELS.find((l) => l.id === entry.boss).name)) : `R$ ${entry.cost}`;
           info.append(price);
         }
 
@@ -273,10 +300,10 @@ export function createScreens(doc, { onAction }) {
         action.dataset.acao = owned ? 'equipar-especial' : 'comprar-especial';
         action.dataset.generation = String(save.campaignGeneration);
         action.dataset.id = selected ? 'normal' : entry.id;
-        const missing = !owned && save.money < entry.cost;
+        const missing = !owned && (!!entry.boss || save.money < entry.cost);
         action.disabled = missing;
         action.textContent = selected ? t('special.unequip') : owned ? t('special.equip')
-          : missing ? t('upgrades.missing', entry.cost - save.money) : t('special.buy', entry.cost);
+          : entry.boss ? t('special.locked') : missing ? t('upgrades.missing', entry.cost - save.money) : t('special.buy', entry.cost);
         action.setAttribute('aria-label', `${name}: ${action.textContent}`);
         item.append(portrait, info, action);
         return item;
@@ -306,6 +333,13 @@ export function createScreens(doc, { onAction }) {
       }));
       $('resultado-dica').hidden = won;
       $('resultado-dica').textContent = won ? '' : t(cordon ? 'result.tipCordon' : 'result.tipLost');
+      paintMissions($('resultado-missoes'), won ? result.missions ?? [] : []);
+      const prize = $('resultado-premio');
+      if (prize) {
+        const news = [result.recruit && t('result.recruit', t(`boss.${result.recruit}`)), result.nightmareUnlocked && t('result.nightmare')].filter(Boolean);
+        prize.hidden = !news.length;
+        prize.textContent = news.join(' ');
+      }
       this.balance(gained, money);
       $('resultado-aviso').textContent = saved ? '' : t('result.refused');
 

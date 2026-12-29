@@ -1,6 +1,7 @@
 // Retratos exclusivos da loja. Pixel art original, não usa imagens nem rede.
 import { makeCanvas } from './palette.js';
-import { rasterize } from './sprites.js';
+import { rasterize, spriteFor } from './sprites.js';
+import { SPECIALS } from '../sim/catalogo.js';
 
 const BASE = {
   h:'#344342', s:'#9dbb80', l:'#d7d6a4', x:'#63816b', e:'#edf6b4',
@@ -93,9 +94,10 @@ const fill = (ctx, color, x, y, w, h) => {
 /** Data URL PNG de 48x54; pode ser usada diretamente como src de uma imagem da loja. */
 export function specialPortrait(type) {
   const key = Object.hasOwn(ALIASES, type) ? ALIASES[type] : type;
-  if (!Object.hasOwn(PORTRAITS, key)) return '';
+  const boss = SPECIALS.find((s) => s.boss && s.id === type);
+  if (!boss && !Object.hasOwn(PORTRAITS, key)) return '';
   if (cache.has(key)) return cache.get(key);
-  const { rows, pal, glass, liquid, glow } = PORTRAITS[key];
+  const { rows, pal, glass, liquid, glow } = PORTRAITS[boss ? 'cuspidor' : key];
   const canvas = makeCanvas(48, 54);
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
@@ -116,8 +118,9 @@ export function specialPortrait(type) {
     fill(ctx,'#b1c7b4',x,y,1,1);
   }
 
-  const sprite = rasterize(rows, { ...BASE, ...pal }, '#19272a');
-  ctx.drawImage(sprite, (48-sprite.width*2)>>1, 10, sprite.width*2, sprite.height*2);
+  // O chefe aparece na cápsula com a mesma roupa que usa na rua.
+  const sprite = boss ? spriteFor(boss.type, 0, 'd', 0, 'feira', boss.id) : rasterize(rows, { ...BASE, ...pal }, '#19272a');
+  ctx.drawImage(sprite, (48-sprite.width*2)>>1, boss ? 9 : 10, sprite.width*2, sprite.height*2);
 
   // Reflexo estreito, aro e indicador de contenção.
   fill(ctx,'rgba(214,235,224,.42)',8,11,1,26);

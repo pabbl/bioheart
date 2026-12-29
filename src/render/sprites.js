@@ -53,6 +53,36 @@ const BODIES = {
       s: WALK.s.map((frame) => frame.map((row) => `.${row}.`)),
     },
   },
+  // Silhueta: escudo claro do ombro ao joelho.
+  choque: {
+    d: ['...hhhhh...', '..hhhhhhh..', '..hAAAAAh..', '..xsssssx..', '.ggggggggg.', '.gwaaaaaAg.', '.gaaaaaaAg.', '.gayyyyyAg.', '.ggggggggg.'],
+    u: ['...hhhhh...', '..hhhhhhh..', '..hhhhhhh..', '..hhhhhhh..', '..ccccccc..', '.gcaaaaacg.', '.gcaaaaacg.', '.gcccccccg.', '..ccpppcc..'],
+    s: ['...hhhh....', '..hhhhhh.gg', '..hhhAAA.gw', '..hhsss..ga', '...cccc..ga', '..cccccssga', '..caacc..ga', '..ccccc..ga', '...ppp...gg'],
+    legs: {
+      d: WALK.d.map((frame) => frame.map((row) => `.${row}.`)),
+      s: WALK.s.map((frame) => frame.map((row) => `.${row}.`)),
+    },
+  },
+  // Silhueta: chapéu de aba, casaco comprido e o cano bem acima da cabeça.
+  atirador: {
+    d: ['...hhhhh..g', '...hhhhh..g', '.HHHHHHHHHg', '...seses..g', '..AAAAAAA.g', '..cccccccgg', '.cccaaccsgg', '.sccaaccc.g', '..ccccccc..'],
+    u: ['g..hhhhh...', 'g..hhhhh...', 'gHHHHHHHHH.', 'g..hhhhh...', 'g.AAAAAAA..', 'ggccccccc..', 'ggsccaaccc.', 'g.cccaaccs.', '..ccccccc..'],
+    s: ['...hhhh....', '...hhhhh...', '..HHHHHHHH.', '...hhses...', '...AAAAA...', '...cccc....', '..ccagggggg', '..ccsgs....', '..ccccc....'],
+    legs: {
+      d: WALK.d.map((frame) => frame.map((row) => `.${row}.`)),
+      s: WALK.s.map((frame) => frame.map((row) => `.${row}.`)),
+    },
+  },
+  // Defensor caído: capacete rachado, colete aberto e braços soltos.
+  blindado: {
+    d: ['...hhh.h...', '..hhhh.hh..', '..hsssssh..', '..xesxesx..', '..skqkqks..', '.saaamaaas.', 'sxaAammaAxs', 't.aaaAaaa.t', '..aa.pp.a..'],
+    u: ['...h.hhh...', '..hh.hhhh..', '..hhhhhhh..', '..xhhhhhx..', '..ssssss...', '.saaaaaaas.', 'sxaaAAAaaxs', 't.aaaaaaa.t', '..a.ppp.a..'],
+    s: ['...hhhh....', '..hhh.hh...', '..hhssss...', '..hxsesx...', '...sqkqk...', '..aaaasssst', '..aAammsst.', '..aaaaa....', '...app.....'],
+    legs: {
+      d: WALK.d.map((frame) => frame.map((row) => `.${row}.`)),
+      s: WALK.s.map((frame) => frame.map((row) => `.${row}.`)),
+    },
+  },
   // Silhueta: capacete redondo e vara de manobra mais alta que a cabeça.
   tecnico: {
     d: ['...yyy..g', '..yyyyy.g', '.yyyyyyyg', '..seses.g', '..sssss.g', '..awwwa.g', '.caaaaacs', '.swwwwwsg', '..pppPp.g'],
@@ -284,7 +314,8 @@ const LOCAL_SHIRTS = {
 };
 
 // A roupa sofre mutação com o portador. O mapa não muda o tipo do zumbi.
-const BECOMES_FROM = { brutamontes: 'seguranca', chamador: 'pregador' };
+const BECOMES_FROM = { brutamontes: 'seguranca', chamador: 'pregador', choque: 'vigia', atirador: 'vigia', blindado: 'vigia' };
+const ARMED = new Set(['vigia', 'choque', 'atirador', 'blindado']);
 const LOCAL_ORIGIN = { ...BECOMES_FROM, arrastado:'morador', disparado:'entregador', estufado:'feirante', berrante:'guarda', cuspidor:'enfermeiro' };
 
 function palette(type, variant, infected, theme) {
@@ -313,7 +344,8 @@ function palette(type, variant, infected, theme) {
   };
   if (type === 'feirante') { pal.y = '#d8b06c'; pal.A = mix(PAL.cal, PAL.asfalto, 0.4); }
   if (type === 'guarda') { pal.h = '#34407a'; pal.H = '#1f2444'; }
-  if (type === 'vigia') { pal.h = '#575d42'; pal.a = '#747a58'; pal.A = '#2a2e4a'; }
+  if (ARMED.has(type)) { pal.h = '#575d42'; pal.a = '#747a58'; pal.A = '#2a2e4a'; }
+  if (type === 'choque') { pal.a = '#5d78a6'; pal.A = '#33456c'; pal.g = '#cdd8ec'; }
   if (type === 'enfermeiro' || type === 'cuspidor') { pal.w = '#e4e8f0'; pal.a = '#b8404c'; pal.p = '#c9ccda'; pal.b = '#8b8fa8'; }
   if (type === 'seguranca') { pal.r = '#d85058'; pal.p = '#2f3352'; pal.A = '#14162c'; }
   if (type === 'tecnico') { pal.a = mix(PAL.sodio, PAL.breu, 0.2); pal.y = '#ffd25e'; }
@@ -336,7 +368,7 @@ function palette(type, variant, infected, theme) {
       pal.y = porto ? '#c8a775' : '#e3bc67';
       pal.A = porto ? '#b39a75' : '#6d9b82';
     }
-    if (type === 'guarda' || type === 'vigia' || type === 'seguranca') {
+    if (type === 'guarda' || ARMED.has(type) || type === 'seguranca') {
       pal.h = porto ? '#5d7778' : '#486d83';
       pal.H = mix(pal.h, PAL.breu, 0.35);
     }
@@ -361,11 +393,13 @@ function palette(type, variant, infected, theme) {
       pal.w = paris ? '#e3d6be' : '#c7c9bc';
       pal.A = '#867b75';
     }
-    if (type === 'guarda' || type === 'vigia' || type === 'seguranca') {
+    if (type === 'guarda' || ARMED.has(type) || type === 'seguranca') {
       pal.h = paris ? '#4f6983' : '#505f6d';
       pal.H = mix(pal.h, PAL.breu, 0.3);
     }
   }
+  if (type === 'choque') pal.h = '#34466e';
+  if (type === 'atirador') { pal.h = '#6b5a3f'; pal.H = '#43382a'; }
   if (infected) {
     // A roupa ainda pertence ao morador; mãos e rosto já não têm o calor da pele viva.
     pal.s = ['#b7c68a', '#9eb977', '#a8c39a', '#c7cd9c'][variant % 4];
@@ -430,7 +464,7 @@ function mirror(source) {
   return c;
 }
 
-const ZOMBIES = new Set(['arrastado', 'disparado', 'estufado', 'berrante', 'cuspidor', 'brutamontes', 'chamador']);
+const ZOMBIES = new Set(['arrastado', 'disparado', 'estufado', 'berrante', 'cuspidor', 'brutamontes', 'chamador', 'blindado']);
 const cache = new Map();
 
 export function facingOf(dirX, dirY) {
@@ -484,6 +518,10 @@ function dressBoss(img, id, frame) {
   c.marks = [];
   return c;
 }
+
+/** Chefes têm acessórios próprios; um recruta usa os do chefe de onde veio. */
+export const regaliaOf = (actor) => (actor.role === 'civil' ? actor.bossId
+  : Object.hasOwn(REGALIA, actor.specialId ?? '') ? actor.specialId : undefined);
 
 /** Sprite de um ator. frame 0 = parado; 1 e 2 = passos. */
 export function spriteFor(type, variant, facing, frame, theme = 'feira', bossId = '') {

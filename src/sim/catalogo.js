@@ -20,9 +20,16 @@ export const ABILITIES = [
 ];
 
 // Recrutas permanentes: cada um muda apenas a primeira conversão por dose.
-// O tipo é um dos já existentes; não há bônus escondido de vida, dano ou dinheiro.
+// O tipo é um dos já existentes; o que um recruta tem de próprio está escrito no texto dele.
 export const SPECIALS = [
   { id: 'touro', type: 'brutamontes', name: 'Touro', text: 'Brutamontes resistente: dura mais, mas é lento.', cost: 150 },
   { id: 'azinhavre', type: 'cuspidor', name: 'Azinhavre', text: 'Cuspidor: infecta à distância.', cost: 180 },
   { id: 'sino', type: 'chamador', name: 'Sino', text: 'Chamador: atrai civis próximos.', cost: 160 },
+  // Chefes: não se compram. Vencer a fase com o chefe convertido libera o recruta.
+  // `kind` troca números do tipo base só para ele.
+  { id: 'fiscal-fantasma', boss: 'feira', type: 'brutamontes', name: 'Fiscal Fantasma', text: 'Brutamontes que aguenta três tiros.', kind: { armor: 3 } },
+  { id: 'capitao-cais', boss: 'porto', type: 'berrante', name: 'Capitão do Cais', text: 'Berrante com grito mais largo e mais longo.', kind: { scream: 52, stun: 2.4 } },
+  { id: 'magnata', boss: 'rio', type: 'disparado', name: 'O Magnata', text: 'Disparado que dura mais. Cada vítima dele larga R$ 3 a mais.', kind: { life: 24, tip: 3 } },
+  { id: 'maestro', boss: 'paris', type: 'chamador', name: 'O Maestro', text: 'Chamador que atrai gente de bem mais longe.', kind: { draw: 58 } },
+  { id: 'sentinela', boss: 'berlim', type: 'cuspidor', name: 'A Sentinela', text: 'Cuspidor de longo alcance, que cospe mais vezes.', kind: { spit: 28, spitEvery: 1.3 } },
 ];

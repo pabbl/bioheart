@@ -1,6 +1,6 @@
 import { rasterize } from './sprites.js';
 
-// Selos de 12 px. O mesmo contorno de aço nas seis gavetas da Loja.
+// Selos de 12 px. O mesmo contorno de aço em todas as gavetas da Loja.
 const plates = {
   fuse: [
     '...rrrrrr...', '.rrpppppprr.', 'rppwwwwwwppr', 'rpwwwwwwwwpr',
@@ -31,6 +31,16 @@ const plates = {
     '.....gg.....', '...gg..gg...', '..g..ww..g..', '.g..wwww..g.',
     '...ww..ww...', '..ww.gg.ww..', '.ww..gg..ww.', '..ww....ww..',
     '...wwwwww...', '.....ww.....', '...g....g...', '..g......g..',
+  ],
+  presa: [
+    '............', '.gggggggggg.', 'gggggggggggg', '.wwg.gg.gww.',
+    '.www....www.', '.wwx....xww.', '..ww....ww..', '..ww....ww..',
+    '...w....w...', '...w....w...', '....r..r....', '.....rr.....',
+  ],
+  saque: [
+    '....yyyy....', '.....yy.....', '....wwww....', '...gggggg...',
+    '..gggyyggg..', '.gggyggyggg.', '.gggyyggggg.', '.ggggyyyggg.',
+    '.gggyggyggg.', '.ggggyygggg.', '..gggggggg..', '............',
   ],
 };
 const icons = new Map();

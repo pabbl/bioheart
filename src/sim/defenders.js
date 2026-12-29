@@ -1,8 +1,8 @@
-// Defensores: o vigia atira no que enxerga; o técnico religa quadros cortados.
-import { CELL, GUARD, TECH, TICK_RATE, seconds } from './config.js';
+// Defensores: os armados atiram no que enxergam e podem ser derrubados a mordidas; o técnico religa quadros cortados.
+import { CELL, DEFENDER, GUARD, TECH, TICK_RATE, seconds } from './config.js';
 import { canSee } from './geometry.js';
 import { followPath, goTo } from './nav.js';
-import { isDark, kill } from './infection.js';
+import { convertGuard, isDark, kill, kindOf } from './infection.js';
 
 /** Aceso: longe, em qualquer direção. No breu: só dentro do cone curto da lanterna. */
 export function guardSees(state, guard, zombie) {
@@ -10,13 +10,17 @@ export function guardSees(state, guard, zombie) {
   const dy = zombie.y - guard.y;
   const d = Math.hypot(dx, dy);
   const dark = isDark(state, guard.x, guard.y) || isDark(state, zombie.x, zombie.y);
-  if (d > (dark ? GUARD.rangeDark : GUARD.rangeLit)) return false;
+  if (d > (dark ? GUARD.rangeDark : DEFENDER[guard.type].range)) return false;
   if (dark && d > 0 && (guard.dirX * dx + guard.dirY * dy) / d < GUARD.cone) return false;
   return canSee(state.level, guard.x, guard.y, zombie.x, zombie.y);
 }
 
 export function updateGuard(state, guard, zombies, events) {
   guard.moving = false;
+  if (guard.mode === 'incubating') {
+    if (--guard.t <= 0) convertGuard(state, guard, events);
+    return;
+  }
   if (guard.mode === 'reload') {
     if (--guard.t <= 0) guard.mode = 'patrol';
     return;
@@ -39,7 +43,9 @@ export function updateGuard(state, guard, zombies, events) {
     if (target) {
       guard.mode = 'aim';
       guard.target = target.id;
-      guard.t = seconds((state.level.guardAim ?? GUARD.aim) * (state.level.noBlackout && state.evolved.apagao ? 1.2 : 1));
+      guard.t = seconds((DEFENDER[guard.type].aim ?? state.level.guardAim ?? GUARD.aim) * (state.level.aimMul ?? 1)
+        * (state.level.noBlackout && state.evolved.apagao ? 1.2 : 1));
+      guard.aimFor = guard.t;
       return;
     }
   }
@@ -49,7 +55,7 @@ export function updateGuard(state, guard, zombies, events) {
     guard.wp = (guard.wp + 1) % route.length;
     goTo(state.level, guard, route[guard.wp].x, route[guard.wp].y);
   }
-  followPath(state.level, guard, GUARD.speed / TICK_RATE);
+  followPath(state.level, guard, DEFENDER[guard.type].speed / TICK_RATE);
 }
 
 function aim(state, guard, zombies, events) {
@@ -62,11 +68,27 @@ function aim(state, guard, zombies, events) {
   guard.dirX = (zombie.x - guard.x) / d;
   guard.dirY = (zombie.y - guard.y) / d;
   if (--guard.t > 0) return;
-  events.push({ type: 'shot', actorId: guard.id, x: guard.x, y: guard.y, tx: zombie.x, ty: zombie.y });
-  if (state.evolved.resistencia && !zombie.spentArmor) zombie.spentArmor = true;
-  else kill(state, zombie, events);
+  const { pellets, spread, reload } = DEFENDER[guard.type];
+  events.push({ type: 'shot', actorId: guard.id, guardType: guard.type, x: guard.x, y: guard.y, tx: zombie.x, ty: zombie.y });
   guard.mode = 'reload';
-  guard.t = seconds(state.level.guardReload ?? GUARD.reload);
+  guard.t = seconds((reload ?? state.level.guardReload ?? GUARD.reload) * (state.level.aimMul ?? 1));
+  hit(state, zombie, events);
+  if (pellets === 1) return;
+  const near = zombies.filter((z) => z !== zombie && !z.dead && Math.hypot(z.x - zombie.x, z.y - zombie.y) <= spread
+    && guardSees(state, guard, z));
+  for (const other of near.slice(0, pellets - 1)) hit(state, other, events);
+}
+
+/** A blindagem gasta um tiro por camada: Couraça e a do próprio tipo se somam. */
+function hit(state, zombie, events) {
+  const armor = (state.evolved.resistencia ? 1 : 0) + (kindOf(zombie).armor ?? 0);
+  zombie.shots = (zombie.shots ?? 0) + 1;
+  if (zombie.shots > armor) {
+    kill(state, zombie, events);
+    return;
+  }
+  zombie.spentArmor = zombie.shots === armor;
+  events.push({ type: 'armor', actorId: zombie.id, x: zombie.x, y: zombie.y });
 }
 
 export function updateTechnician(state, tech, events) {

@@ -27,6 +27,7 @@ export const ZOMBIE = {
   disparado: { speed: 28, life: 14 },
   estufado: { speed: 12, life: 22, burst: 28 },
   berrante: { speed: 14, life: 24, scream: 34, stun: 1.6, screamEvery: 5 },
+  blindado: { speed: 10, life: 26, armor: 1 },
 };
 
 export const RULES = {
@@ -52,7 +53,7 @@ export const RULES = {
   whistleEvery: 6,
 };
 
-/** O vigia (defensor armado). Não confundir com o civil 'guarda'. */
+/** Base dos defensores armados. Não confundir com o civil 'guarda'. */
 export const GUARD = {
   speed: 11,
   rangeLit: 70,
@@ -62,6 +63,17 @@ export const GUARD = {
   aim: 0.7,
   reload: 2.8,
 };
+
+/**
+ * Tipos de defensor. `bites` é quantas mordidas ele aguenta; `pellets`, quantos zumbis juntos um tiro leva.
+ * Sem `aim`/`reload`, vale o ritmo da fase.
+ */
+export const DEFENDER = {
+  vigia: { speed: GUARD.speed, range: GUARD.rangeLit, bites: 2, pellets: 1 },
+  choque: { speed: 14, range: 38, aim: 1, reload: 2.6, bites: 3, pellets: 3, spread: 12 },
+  atirador: { speed: 7, range: 125, aim: 2.6, reload: 5.2, bites: 1, pellets: 1 },
+};
+export const BITTEN = { every: 0.7, stagger: 0.6, incubation: 1.6, value: 8 };
 
 export const TECH = { speed: 22, delay: 2, repair: 2 };
 

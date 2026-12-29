@@ -1417,6 +1417,103 @@ async function stages(browser, url) {
   await page.eval('localStorage.clear()');
 }
 
+/** Defensores derrubados, missões, recruta de chefe e o modo Pesadelo. */
+async function nights(browser, url) {
+  context = 'missões e pesadelo';
+  const page = await openPage(browser, url);
+  await page.viewport(1366, 768);
+  await page.load(`${url}${QUERY}`);
+  const settled = () => page.until("!document.getElementById('queda').classList.contains('ativo')", 'transição concluída');
+  const win = { stars: 1, converted: 40 };
+  const save = { version: 3, campaignGeneration: 0, money: 0, upgrades: {}, best: { feira: win, porto: win, rio: win, paris: win }, settings: {}, specials: {} };
+  await page.eval(`localStorage.setItem('breu.save', ${JSON.stringify(JSON.stringify(save))})`);
+  await page.reload();
+  await page.press('#menu [data-acao="fases"]');
+  await waitMode(page, 'fases');
+  check(await page.eval("document.getElementById('modos-fases').hidden"), 'Pesadelo escondido antes do fim da campanha');
+  check(await page.eval("document.querySelectorAll('.fase[data-id=berlim] .fase-missao').length === 3"), 'a fase mostra as três missões');
+  await page.press('.fase[data-id="berlim"]');
+  await waitMode(page, 'jogando');
+  await settled();
+
+  // um zumbi de verdade encosta num vigia de verdade; a simulação faz o resto
+  await page.eval(`(() => {
+    const g = __bio.game, guard = g.actors.find((a) => a.role === 'guard');
+    const civil = g.actors.find((a) => a.role === 'civil' && a.type === 'morador');
+    window.__guard = guard.id;
+    Object.assign(guard, { mode: 'reload', t: 90 });
+    Object.assign(civil, { role: 'zombie', type: 'arrastado', mode: 'hunt', x: guard.x, y: guard.y, life: 1, target: guard.id, path: [] });
+  })()`);
+  await page.until("__bio.game.stats.guards === 1", 'duas mordidas derrubam o vigia', 9000);
+  check(await page.eval("__bio.game.actors.find((a) => a.id === __guard)?.type === 'blindado'"), 'o vigia levanta blindado');
+  check(await page.eval("document.querySelector('#manchete p').textContent.includes('derrubado')"), 'a manchete avisa');
+  await page.shot('noites-vigia');
+  await press(page, 'esc');
+  await waitMode(page, 'pausa');
+  check(await page.eval("document.querySelectorAll('#pausa-missoes li').length === 3"), 'a pausa acompanha as missões');
+  await press(page, 'esc');
+  await waitMode(page, 'jogando');
+  await page.eval("Object.assign(__bio.game, { stars: 1, converted: 40, alertUnits: 179999 }); __bio.game.stats.boss = true; __bio.game.stats.guards = 3");
+  await waitMode(page, 'resultado');
+  await settled();
+  check(await page.eval("[...document.querySelectorAll('#resultado-missoes li')].map((li) => li.className).join() === 'cumprida,cumprida,'"), 'o resultado marca as missões cumpridas');
+  check(await page.eval("document.getElementById('resultado-premio').textContent === 'A Sentinela entrou para os seus especiais. O modo Pesadelo abriu na tela Fases.'"), 'o resultado anuncia recruta e Pesadelo');
+  check(await page.eval("__bio.save.best.berlim.missions.join() === 'chefe,vigias' && __bio.save.specials.unlocked.join() === 'sentinela'"), 'missões e recruta ficam no save');
+  await layoutOk(page);
+  await page.shot('noites-resultado');
+  await page.press('#resultado [data-acao="melhorias"]');
+  await waitMode(page, 'melhorias');
+  await settled();
+  await page.press('[data-special="sentinela"] [data-acao="equipar-especial"]');
+  await page.until("__bio.save.specials.equipped === 'sentinela'", 'recruta de chefe pode ser equipado');
+  check(await page.eval("document.querySelector('[data-special=maestro] button').disabled"), 'chefe não recrutado não está à venda');
+  await page.press('#melhorias [data-acao="voltar"]');
+  await waitMode(page, 'resultado');
+  await page.press('#resultado [data-acao="menu"]');
+  await waitMode(page, 'menu');
+  await settled();
+
+  await page.press('#menu [data-acao="fases"]');
+  await waitMode(page, 'fases');
+  await page.press('#modos-fases [data-id="pesadelo"]');
+  check(await page.eval("[...document.querySelectorAll('.fase')].map((b) => b.disabled).join() === 'false,true,true,true,true'"), 'Pesadelo começa pela Feira');
+  await page.press('.fase[data-id="feira"]');
+  await waitMode(page, 'jogando');
+  await settled();
+  check(await page.eval("__bio.game.level.nightmare === true && __bio.game.level.guards.length === 4"), 'a partida usa a fase do Pesadelo');
+  await page.eval('Object.assign(__bio.game, { stars: 1, converted: 33, alertUnits: 179999 })');
+  await waitMode(page, 'resultado');
+  await settled();
+  check(await page.eval("__bio.save.best['feira:pesadelo'].converted === 33 && __bio.save.best.feira.converted === 40"), 'recorde separado da campanha');
+  check(await page.eval("document.getElementById('b-proxima').textContent.includes('Porto da Brisa')"), 'a próxima do Pesadelo é o Porto');
+  await page.press('#b-proxima');
+  await waitMode(page, 'jogando');
+  check(await page.eval("__bio.game.level.id === 'porto' && __bio.game.level.nightmare === true"), 'avançar continua no Pesadelo');
+  await settled();
+  await press(page, 'esc');
+  await waitMode(page, 'pausa');
+  await page.press('#pausa [data-acao="menu"]');
+  await waitMode(page, 'menu');
+  check(await page.eval("document.getElementById('mapas').textContent.includes('Pesadelo')"), 'o menu diz em que modo está');
+  await settled();
+
+  for (const [width, height] of [[360, 640], [844, 390]]) {
+    context = `missões e pesadelo ${width}x${height}`;
+    await page.viewport(width, height, { touch: true });
+    for (const lang of ['pt', 'en']) {
+      await page.load(`${url}${QUERY.replace('lang=pt', `lang=${lang}`)}`);
+      await page.press('#menu [data-acao="fases"]', true);
+      await waitMode(page, 'fases');
+      await page.press('#modos-fases [data-id="pesadelo"]', true);
+      await sleep(200);
+      await layoutOk(page);
+      await touchTargets(page);
+      await page.shot(`noites-${width}-${lang}`);
+    }
+  }
+  await page.eval('localStorage.clear()');
+}
+
 /** Dados do site bloqueados: o jogo roda, avisa que não salva e guarda tudo na memória da sessão. */
 async function blockedStorage(browser, url) {
   context = 'armazenamento bloqueado';
@@ -1543,7 +1640,7 @@ async function campaign(browser,url) {
   const legacy={version:1,samples:123,upgrades:{fuse:1,strain:2,longdark:1,dose:1},best:{feira:{stars:1,converted:24},rio:{stars:2,converted:51}},settings:{sound:true,motion:true}};
   await page.eval(`localStorage.setItem('breu.save',${JSON.stringify(JSON.stringify(legacy))});localStorage.setItem('bioheart.level.v1','rio')`);
   await page.reload();await checkStage('porto',2);
-  check(await page.eval(`__bio.save.version===3 && __bio.save.money===123 && JSON.stringify(__bio.save.upgrades)===${JSON.stringify(JSON.stringify({...legacy.upgrades,rastroDenso:0,olfato:0}))}`),'save v1 migra dinheiro e melhorias sem perda');
+  check(await page.eval(`__bio.save.version===3 && __bio.save.money===123 && JSON.stringify(__bio.save.upgrades)===${JSON.stringify(JSON.stringify({...legacy.upgrades,rastroDenso:0,olfato:0,presa:0,saque:0}))}`),'save v1 migra dinheiro e melhorias sem perda');
   await startGame('porto',2);
   await forceOutcome(true);await resultScreen('porto',2,true,'Paris');
   check(await page.eval('__bio.save.best.feira.stars===1 && __bio.save.best.rio.stars===2 && __bio.save.best.porto.stars===1 && JSON.parse(localStorage.getItem("breu.save")).version===3'),'vitória antiga fora de ordem preservada e save v3 gravado');
@@ -1586,8 +1683,8 @@ async function specialShop(browser,url) {
   await openShop();
   const buy='#lista-especiais [data-special="touro"] [data-acao="comprar-especial"]';
   const equip='#lista-especiais [data-special="touro"] [data-acao="equipar-especial"]';
-  check(await page.eval(`document.querySelectorAll('#lista-especiais [data-special]').length===3 && !document.querySelector('${buy}').disabled`),'catálogo contém três especiais, Touro disponível por saldo exato');
-  check(await page.eval("[...document.querySelectorAll('#lista-especiais [data-special] img')].length===3 && [...document.querySelectorAll('#lista-especiais [data-special] img')].every(img=>img.complete&&img.naturalWidth>0&&img.src.startsWith('data:image/'))"),'retratos de cápsula locais carregam');
+  check(await page.eval(`document.querySelectorAll('#lista-especiais [data-special]').length===8 && !document.querySelector('${buy}').disabled`),'catálogo contém três especiais à venda e cinco de chefe, Touro disponível por saldo exato');
+  check(await page.eval("[...document.querySelectorAll('#lista-especiais [data-special] img')].length===8 && [...document.querySelectorAll('#lista-especiais [data-special] img')].every(img=>img.complete&&img.naturalWidth>0&&img.src.startsWith('data:image/'))"),'retratos de cápsula locais carregam');
   await page.shot('special-01-loja');
   await page.viewport(360,640,{dpr:2,touch:true});await sleep(150);
   await layoutOk(page);await touchTargets(page);await page.locate(buy);
@@ -1606,7 +1703,7 @@ async function specialShop(browser,url) {
   await page.until("__bio.save.money===0 && __bio.save.specials.unlocked.length===1 && __bio.save.specials.unlocked[0]==='touro' && __bio.save.specials.equipped===null",'dois eventos de compra debitam R$150 uma vez e não equipam');
   await sleep(200);
   check(await page.eval("JSON.parse(localStorage.getItem('breu.save')).version===3 && JSON.parse(localStorage.getItem('breu.save')).money===0"),'compra persistida atomicamente em v3');
-  check(await page.eval("[...document.querySelectorAll('#lista-especiais [data-acao=comprar-especial]')].length===2 && [...document.querySelectorAll('#lista-especiais [data-acao=comprar-especial]')].every(b=>b.disabled)"),'demais compras insuficientes continuam desabilitadas');
+  check(await page.eval("[...document.querySelectorAll('#lista-especiais [data-acao=comprar-especial]')].length===7 && [...document.querySelectorAll('#lista-especiais [data-acao=comprar-especial]')].every(b=>b.disabled)"),'demais compras insuficientes continuam desabilitadas');
   await page.press(equip);
   await page.until("__bio.save.specials.equipped==='touro' && __bio.save.money===0",'equipar não custa dinheiro');
   await page.shot('special-02-equipado');
@@ -2170,6 +2267,7 @@ async function main() {
       multiaba: () => multiTab(browser,url),
       fases: () => stages(browser, url),
       bloqueado: () => blockedStorage(browser, url),
+      noites: () => nights(browser, url),
       campanha: () => campaign(browser, url),
       especiais: () => specialShop(browser, url),
       configuracoes: () => settingsProbe(browser,url),

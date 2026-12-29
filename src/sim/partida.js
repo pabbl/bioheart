@@ -44,6 +44,7 @@ export function evolve(state, { id }, events) {
   if (state.money < evolution.cost) return deny(events, 'money');
   state.money -= evolution.cost;
   state.evolved[id] = true;
+  state.stats.evolutions++;
   events.push({ type: 'evolved', id });
 }
 
@@ -86,6 +87,7 @@ export function ability(state, { id, x, y, actorId }, events) {
   }
 
   state.money -= entry.cost;
+  state.stats.abilities++;
   state.cooldown[id] = seconds(entry.cooldownSeconds * (state.level.noBlackout && state.evolved.tecnico ? 0.85 : 1));
   if (id === 'isca') {
     state.lure = { x, y, t: seconds(5) };
@@ -117,7 +119,7 @@ export function advanceTimers(state) {
 
 export function advanceAlert(state, conversions, events) {
   const before = state.alert;
-  const factor = state.evolved.alerta ? 17 : 20;
+  const factor = Math.round((state.evolved.alerta ? 17 : 20) * (state.level.alertRate ?? 1));
   state.alertUnits = Math.min(ALERT_MAX, state.alertUnits + factor * (1 + 45 * conversions));
   state.alert = state.alertUnits / ALERT_MAX;
   for (const [level, headline] of MILESTONES) {

@@ -15,7 +15,8 @@
  * @property {(Rect & {id:number,name:string,breaker:{x:number,y:number}})[]} sectors  quarteirões, sem sobreposição
  * @property {{x:number,y:number,sector:number}[]} lamps
  * @property {{type:CivilType,count:number,area:Rect}[]} civilians
- * @property {{path:{x:number,y:number}[]}[]} guards
+ * @property {{path:{x:number,y:number}[],type?:'vigia'|'choque'|'atirador'}[]} guards
+ * @property {{id:string,n?:number}[]} [missions]  três por fase, regras em src/sim/missoes.js
  * @property {{x:number,y:number}} technicianSpawn
  * @property {number} doses  @property {number} cuts
  * @property {number} cutSeconds  @property {number} refundEvery  conversões para ganhar 1 corte
@@ -24,7 +25,7 @@
 
 /** @typedef {'morador'|'entregador'|'feirante'|'guarda'} CivilType */
 /** @typedef {'arrastado'|'disparado'|'estufado'|'berrante'} ZombieType */
-/** @typedef {'touro'|'azinhavre'|'sino'} SpecialId */
+/** @typedef {'touro'|'azinhavre'|'sino'|'fiscal-fantasma'|'capitao-cais'|'magnata'|'maestro'|'sentinela'} SpecialId  os cinco últimos vêm de chefes */
 
 /**
  * @typedef {Object} Actor
@@ -69,8 +70,8 @@
  */
 
 /**
- * @typedef {{fuse:number,strain:number,longdark:number,dose:number,rastroDenso:number,olfato:number}} Upgrades  níveis 0..2
- * @typedef {{version:3,campaignGeneration:number,money:number,upgrades:Upgrades,best:Record<string,{stars:number,converted:number}>,
+ * @typedef {{fuse:number,strain:number,longdark:number,dose:number,rastroDenso:number,olfato:number,presa:number,saque:number}} Upgrades  níveis 0..2
+ * @typedef {{version:3,campaignGeneration:number,money:number,upgrades:Upgrades,best:Record<string,{stars:number,converted:number,missions?:string[]}>,
  *            settings:{sound:boolean,motion:boolean,musicVolume:number,effectsVolume:number},specials:{unlocked:SpecialId[],equipped:SpecialId|null}}} SaveData
  */
 
@@ -123,3 +124,13 @@
 // usam o mesmo Web Lock por origem; sem Web Locks (ou abas com código antigo), melhor esforço. loadSave migra version 1 (samples -> money) e version 2 na mesma chave;
 // applyResult recebe {status,stars,converted,money} e devolve {data, gained}
 // (gained = prêmio do resultado + dinheiro que sobrou). UPGRADES mantém ids e formato.
+
+// --- versão 0.6 ---
+// ZombieType ganha 'blindado' (defensor derrubado). Defensores: 'vigia'|'choque'|'atirador', números em DEFENDER (config.js).
+// GameState ganha stats: {guards,boss,abilities,evolutions,doses}, contadores que as missões leem;
+//   fangs (Presa de aço) e dropBonus (Saque). Conversão de defensor não soma em converted.
+// GameEvent ganha: 'guard-bitten' {actorId,x,y} | 'guard-converted' {actorId,guardType,x,y} | 'armor' {actorId,x,y}.
+//   'shot' leva guardType; 'scream' leva reach.
+// src/sim/missoes.js: missionStatus(state) acompanha; missionsDone(state) só devolve ids na vitória.
+// src/levels/pesadelo.js: nightmareOf(level) deriva a versão difícil; recordId(level) é a chave em SaveData.best
+//   ('feira' ou 'feira:pesadelo'). O save continua na versão 3: campos novos ausentes valem o padrão.

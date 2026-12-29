@@ -13,12 +13,14 @@ const distant = fase({ noBlackout:true, doses:3, civilians:[
 const create = id => createGame(distant, {}, 5, id);
 
 test('catálogo especial oferece tipos existentes, sem bônus de recursos', () => {
-  assert.equal(SPECIALS.length,3);
-  assert.equal(new Set(SPECIALS.map(s=>s.id)).size,3);
+  assert.equal(SPECIALS.filter(s=>!s.boss).length,3);
+  assert.equal(SPECIALS.filter(s=>s.boss).length,5);
+  assert.equal(new Set(SPECIALS.map(s=>s.id)).size,8);
   const ref=create(null);
   for(const special of SPECIALS){
     assert.ok(Object.hasOwn(ZOMBIE,special.type));
-    assert.ok(special.cost>=150);
+    if(special.boss) assert.equal(special.cost,undefined);
+    else assert.ok(special.cost>=150);
     const s=create(special.id);
     assert.equal(s.specialId,special.id);
     assert.equal(s.specialUsed,false);

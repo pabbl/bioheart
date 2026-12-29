@@ -54,13 +54,14 @@ export const PARIS = {
   ],
   guards:[
     route([14,10],[18,19],[20,22],[20,27],[23,15]),
-    route([55,10],[57,19],[58,26],[61,15]),
+    { ...route([55,10],[57,19],[58,26],[61,15]), type: 'atirador' },
     route([14,35],[23,35],[20,41],[20,27]),
-    route([54,35],[62,35],[61,42],[58,25]),
+    { ...route([54,35],[62,35],[61,42],[58,25]), type: 'choque' },
   ],
   technicianSpawn:point(75,35),
   boss:{id:'maestro',name:'O Maestro',type:'pregador',alert:0.40,spawn:point(25,9)},
   vehicle:'van',
-  guardAim:1.4,guardReload:3.8,guardAlerts:[0,0.20,0.45,0.70],
-  doses:4,cuts:0,noBlackout:true,cutSeconds:10,refundEvery:12,stars:[34,54,63],
+  guardAim:1.2,guardReload:3.8,guardAlerts:[0,0.20,0.45,0.70],
+  missions: [{ id: 'chefe' }, { id: 'economia', n: 2 }, { id: 'vigias', n: 2 }],
+  doses:4,cuts:0,noBlackout:true,cutSeconds:10,refundEvery:12,stars:[44,56,64],
 };

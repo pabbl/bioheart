@@ -3,6 +3,8 @@ import { createGame, step, sectorAt, TICK_RATE } from './sim/index.js';
 import { specialAvailable } from './sim/infection.js';
 import { ABILITIES, EVOLUTIONS, SPECIALS } from './sim/catalogo.js';
 import { LEVELS } from './levels/index.js';
+import { nightmareOf, recordId } from './levels/pesadelo.js';
+import { missionStatus, missionsDone } from './sim/missoes.js';
 import { loadSave, readSave, withSaveLock, transactResult, transactSetting, transactUpgrade, transactSpecial, transactResetCampaign, UPGRADES, normalizeVolume } from './persist/save.js';
 import { createScene } from './render/scene.js';
 import { layoutView, clampCenter, clientToWorld, worldToClient } from './render/camera.js';
@@ -18,13 +20,17 @@ import { createNews } from './ui/news.js';
 import { civilKind, inspectable, personKind, personStatus } from './ui/people.js';
 import { coachText } from './ui/coach.js';
 import { createScreens } from './ui/screens.js';
-import { campaignStages } from './ui/stages.js';
+import { campaignStages, nightmareOpen } from './ui/stages.js';
 import { createTransition } from './ui/transition.js';
 import { t, td, applyDom, detectLang, setLang, storeLang, getLang } from './ui/i18n.js';
 
 const STEP = 1000 / TICK_RATE;
 const MAX_STEPS = 12; // teto do acumulador: uma aba engasgada não dispara uma avalanche de ticks
 const CURSOR_SPEED = 92; // pixels do mundo por segundo
+/** Golpe seco: o jogo inteiro para por alguns milissegundos. Desligado com movimento reduzido. */
+const HITSTOP = { 'guard-converted': 70, 'boss-converted': 130, ability: 60 };
+const NIGHTMARE = LEVELS.map(nightmareOf);
+const positionOf = (entry) => LEVELS.findIndex(({ id }) => id === entry.id);
 
 const doc = document;
 const $ = (id) => doc.getElementById(id);
@@ -56,7 +62,7 @@ const news = createNews($('manchete'));
 const transition = createTransition($('queda'));
 
 let save = loadSave(storage);
-const beaten = (entry) => (save.best[entry.id]?.stars ?? 0) > 0;
+const beaten = (entry) => (save.best[recordId(entry)]?.stars ?? 0) > 0;
 const unfinished = () => LEVELS.find(entry => !beaten(entry));
 // Recordes antigos com uma estrela já representam vitória no contrato da simulação.
 level = unfinished() ?? LEVELS[0];
@@ -88,6 +94,8 @@ const app = {
   commands: [],
   prev: new Map(),
   acc: 0,
+  freeze: 0, // ms de golpe seco que ainda faltam
+  stages: 'campanha', // lista aberta na tela Fases: 'campanha' | 'pesadelo'
   speed: 1,
   endsIn: null,
   pointer: null, // posição do mouse em coordenadas de cliente
@@ -238,12 +246,13 @@ function newDemo() {
 
 function updateCampaign() {
   const badge = $('mapas');
-  badge.textContent = t('campaign.level', LEVELS.indexOf(level) + 1, LEVELS.length)
-    + (replaying ? ' · ' + t('campaign.replay') : '');
+  badge.textContent = t('campaign.level', positionOf(level) + 1, LEVELS.length)
+    + (level.nightmare ? ' · ' + t('nightmare.title') : replaying ? ' · ' + t('campaign.replay') : '');
 }
 
 function nextCampaignLevel(game = app.game) {
   if (game?.status !== 'won') return null;
+  if (game.level.nightmare) return NIGHTMARE[positionOf(game.level) + 1] ?? null;
   const later = LEVELS.slice(LEVELS.indexOf(game.level) + 1);
   // Se havia vitórias antigas (seletor livre), preserva-as. Nova campanha percorre todas as fases.
   return (replaying ? later[0] : later.find(entry => !beaten(entry)) ?? unfinished()) ?? null;
@@ -284,7 +293,7 @@ function prepareMatch() {
   app.demo = null;
   app.commands = [];
   app.prev = new Map();
-  app.acc = 0;
+  app.acc = app.freeze = 0;
   app.speed = 1;
   app.endsIn = null;
   app.back = 'menu';
@@ -341,6 +350,7 @@ function toMenu() {
 function pause() {
   if (app.mode !== 'jogando') return;
   synth.play('ui');
+  screens.missions(missionStatus(app.game));
   enter('pausa');
   say(t('voice.paused'));
 }
@@ -356,17 +366,24 @@ function commitResult() {
   const { game, matchGeneration } = app;
   if (app.resultCommit || !game || !['won', 'lost'].includes(game.status)) return;
   const receipt = app.resultCommit = { pending: true, stale: false, saved: false };
-  const result = { status: game.status, stars: game.stars, converted: game.converted, money: game.money };
+  const result = {
+    status: game.status, stars: game.stars, converted: game.converted, money: game.money, missions: missionsDone(game),
+    recruit: game.stats?.boss ? game.level.boss.id : null, nightmare: !!game.level.nightmare,
+  };
+  const nightmareWas = nightmareOpen(LEVELS, save.best);
   const settle = (award) => {
     receipt.pending = false;
     receipt.stale = award.reason === 'stale';
     receipt.saved = award.ok;
     // Reiniciar/voltar enquanto espera o lock não altera os dados da nova partida na UI.
-    if (app.game === game) app.gained = award.gained;
+    if (app.game !== game) return;
+    app.gained = award.gained;
+    receipt.recruit = award.recruit ?? null;
+    receipt.nightmare = !nightmareWas && nightmareOpen(LEVELS, save.best);
   };
   locked(() => {
     const readable = refresh();
-    const award = transactResult(readable ? storage : null, save, matchGeneration, game.level.id, result);
+    const award = transactResult(readable ? storage : null, save, matchGeneration, recordId(game.level), result);
     save = award.data;
     settle(award);
   }, () => settle({ ok: false, gained: 0 }));
@@ -383,8 +400,9 @@ function finishMatch() {
   if (latest && resultCommit?.saved) save = latest;
   screens.result({
     level: game.level, status: game.status, stars: game.stars, converted: game.converted, total: game.totalCivilians,
-    nextLevel: nextCampaignLevel(game), campaignPosition: LEVELS.indexOf(game.level) + 1, campaignTotal: LEVELS.length,
+    nextLevel: nextCampaignLevel(game), campaignPosition: positionOf(game.level) + 1, campaignTotal: LEVELS.length,
     campaignFinished: game.status === 'won' && !nextCampaignLevel(game),
+    missions: missionStatus(game), recruit: resultCommit?.recruit, nightmareUnlocked: resultCommit?.nightmare,
     cordon: game.alert >= 1, gained, money: save.money, saved: !!resultCommit?.saved,
   });
   synth.play(game.status);
@@ -578,6 +596,15 @@ function requestNewCampaign() {
   locked(run, refuse);
 }
 
+const stageList = () => {
+  if (!nightmareOpen(LEVELS, save.best)) app.stages = 'campanha';
+  return campaignStages(app.stages === 'pesadelo' ? NIGHTMARE : LEVELS, save.best);
+};
+const showStages = () => {
+  const list = stageList();
+  screens.stages(list, app.stages, nightmareOpen(LEVELS, save.best));
+};
+
 const ACTIONS = {
   jogar: startMatch,
   fases() {
@@ -585,12 +612,19 @@ const ACTIONS = {
     refresh();
     if (syncCampaignAfterReset()) app.demo = newDemo();
     app.back = 'menu';
-    screens.stages(campaignStages(LEVELS, save.best));
+    if (level.nightmare) app.stages = 'pesadelo';
+    showStages();
     enter('fases');
+  },
+  'modo-fases'(id) {
+    if (app.mode !== 'fases' || (id === 'pesadelo' && !nightmareOpen(LEVELS, save.best))) return;
+    app.stages = id;
+    showStages();
+    doc.querySelector('#fases [data-acao="modo-fases"][aria-pressed="true"]')?.focus({ preventScroll: true });
   },
   'jogar-fase'(id) {
     if (app.mode !== 'fases') return;
-    const stage = campaignStages(LEVELS, save.best).find(({ level: entry }) => entry.id === id);
+    const stage = stageList().find(({ level: entry }) => entry.id === id);
     if (stage && stage.state !== 'fechada') beginMatch(stage.level);
   },
   reiniciar: startMatch,
@@ -903,6 +937,11 @@ const ON_EVENT = {
     news.push(report, 4);
     say(report);
   },
+  'guard-converted'(e) {
+    const report = t('news.guardDown', t(`type.${e.guardType}`), placeAt(e.x, e.y));
+    news.push(report, 3);
+    say(report);
+  },
   cured(e) {
     const report = t('news.cured', civilKind(actorOf(e.actorId)), placeAt(e.x, e.y));
     news.push(report, 2);
@@ -969,6 +1008,7 @@ function tickMatch() {
   for (const event of events) {
     if (event.type !== 'won' && event.type !== 'lost') synth.play(SOUND_OF[event.type]?.(event) ?? event.type);
     ON_EVENT[event.type]?.(event);
+    if (HITSTOP[event.type] && event.id !== 'isca' && event.id !== 'rastro' && !still()) app.freeze = Math.max(app.freeze, HITSTOP[event.type]);
     if (event.type === 'won' || event.type === 'lost') {
       commitResult();
       app.aim = null;
@@ -1051,7 +1091,8 @@ function frame(now) {
 
   const playing = app.mode === 'jogando';
   const attract = !app.game && app.demo;
-  if (playing || attract) {
+  if (playing && app.freeze > 0) app.freeze -= dt;
+  else if (playing || attract) {
     app.acc = Math.min(app.acc + dt * (playing ? app.speed : 1), STEP * MAX_STEPS);
     while (app.acc >= STEP) {
       app.acc -= STEP;
