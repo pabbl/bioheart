@@ -1,8 +1,24 @@
 # Histórico de versões
 
-## [0.5.0](https://github.com/pabbl/bioheart/releases/tag/v0.5.0) (2026-12-29)
+## [1.0.0](https://github.com/pabbl/bioheart/releases/tag/v1.0.0) (2026-12-29)
 
 Primeiro lançamento público.
+
+### Novidades
+
+- A horda pode morder vigias. Uma mordida interrompe a mira, e o vigia que cai levanta como blindado.
+- Dois defensores novos: guarda de choque, no Porto, no Rio, em Paris e em Berlim, e atirador, em Paris e em Berlim.
+- Três missões por fase, que pagam R$ 15 cada na primeira vez. Aparecem em Fases, na pausa e no resultado.
+- Vencer com o chefe na horda libera esse chefe como zumbi especial. São cinco, cada um com uma vantagem própria.
+- Modo Pesadelo, aberto ao vencer Berlim, com recordes separados.
+- Melhorias permanentes Presa de aço e Saque.
+- Pausa curta no impacto quando um defensor ou um chefe vira zumbi. "Reduzir movimento" desliga.
+
+### Equilíbrio
+
+- Paris pede 44 conversões em vez de 34, e os vigias de lá miram mais rápido. Era a fase mais fácil da campanha.
+
+## 0.5.0 (2026-12-29)
 
 ### Novidades
 

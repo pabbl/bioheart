@@ -6,7 +6,7 @@ Jogo de estratégia em pixel art em que você é a infecção. Você tem três d
 
 [![Uma Ruptura e um Frenesi levam o surto pela Orla do Rio](docs/horda.gif)](https://pabbl.github.io/bioheart/)
 
-Nesta partida na Orla do Rio, uma Ruptura seguida de Frenesi levou o surto de 16 para 51 infectados em dez segundos. Os GIFs desta página estão acelerados.
+Nesta partida na Orla do Rio, uma Ruptura seguida de Frenesi levou o surto de 15 para 52 infectados em dez segundos. Os GIFs desta página estão acelerados.
 
 ## Como funciona
 
@@ -25,13 +25,27 @@ Gaste esse dinheiro durante a partida em habilidades e mutações, ou leve o sal
 
 ## Fases
 
-São cinco mapas, da Feira da Baixada a Berlim. Vencer um abre o seguinte, e os que você já venceu podem ser repetidos para juntar dinheiro ou melhorar o recorde.
+São cinco mapas, da Feira da Baixada a Berlim. Vencer um abre o seguinte, e os que você já venceu podem ser repetidos. Cada mapa tem três missões, como derrubar dois defensores ou vencer sem usar poderes. Cada uma paga uma vez em cada modo.
 
 ![Tela de fases com três mapas abertos e dois sem sinal](docs/fases.png)
 
-Cada mapa tem um chefe que chega no meio da partida. A Sentinela, em Berlim, cura civis de mais longe e pode cortar uma cadeia que acabou de começar. Se você infectar o chefe, ele entra para a horda.
+### A cidade revida
 
-![A Sentinela chega a Berlim e acaba infectada](docs/chefe.gif)
+| Defensor | O que faz | Mordidas para cair |
+| --- | --- | --- |
+| Vigia | Atira em um zumbi por vez, a média distância | 2 |
+| Guarda de choque | Chega perto e acerta até três zumbis juntos | 3 |
+| Atirador | Mira do outro lado do mapa; a linha vermelha mostra de onde | 1 |
+
+Uma mordida interrompe a mira. O defensor que cai levanta como blindado, um zumbi que aguenta um tiro a mais.
+
+Cada mapa também tem um chefe, que chega no meio da partida. Vença com ele na horda e ele vira um dos seus zumbis especiais, para usar em qualquer fase.
+
+![Em Berlim, a horda derruba um atirador e infecta a Sentinela](docs/chefe.gif)
+
+### Pesadelo
+
+Depois de Berlim, as cinco fases abrem de novo com mais defensores, alerta mais rápido e meta maior. O prêmio é 50% maior e os recordes são separados.
 
 Custos, tempos de recarga, melhorias e a vantagem de cada chefe estão no [guia da campanha](docs/GUIA.md).
 
@@ -68,11 +82,13 @@ JavaScript puro, Canvas 2D e Web Audio. Mapas, sprites e sons são gerados pelo 
 | Pasta | O que tem |
 | --- | --- |
 | [`src/sim`](src/sim) | Regras do jogo, a 60 passos por segundo, sem DOM nem relógio |
-| [`src/levels`](src/levels) | Os cinco mapas, em dados |
+| [`src/levels`](src/levels) | Os cinco mapas, em dados, e a regra do Pesadelo |
 | [`src/render`](src/render) | Cidade, personagens, luz e efeitos |
 | [`src/audio`](src/audio) | Música e efeitos sonoros |
 | [`src/ui`](src/ui) | Telas, painel e textos nos dois idiomas |
 | [`src/persist`](src/persist) | Save, compras e sincronização entre abas |
+
+Um defensor, uma missão ou um especial novo é uma entrada de tabela em `src/sim` (`config.js`, `missoes.js` e `catalogo.js`), mais o texto nos dois idiomas.
 
 A simulação recebe comandos e devolve eventos. A mesma seed com os mesmos comandos dá sempre a mesma partida, e é assim que os testes medem o equilíbrio das fases. Para fixar a seed no jogo, use `?seed=1907` no endereço.
 
@@ -83,6 +99,7 @@ npm test              # regras, save e entrada
 npm run smoke         # joga pela interface, no Chrome
 npm run acceptance    # conteúdo das cinco fases, no Chrome
 npm run equilibrio    # taxa de vitória dos jogadores automáticos
+npm run curva         # dificuldade por fase; aceita fase, partidas e "pesadelo"
 ```
 
 O smoke aceita o nome de um roteiro, como `npm run smoke -- fases`. Se o Chrome não estiver no lugar padrão, aponte a variável `CHROME` para o executável.
