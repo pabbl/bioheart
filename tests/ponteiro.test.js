@@ -7,7 +7,7 @@ function ligar() {
   const calls = [];
   bindPointer(
     { addEventListener: (type, fn) => { on[type] = fn; }, setPointerCapture() {} },
-    { hover() {}, leave() {}, tap: (x) => calls.push(['tap', x]), pan: (dx) => calls.push(['pan', dx]) },
+    { hover() {}, leave() {}, cancel: () => calls.push(['cancel']), tap: (x) => calls.push(['tap', x]), pan: (dx) => calls.push(['pan', dx]) },
   );
   const send = (type, x, extra = {}) => on[type]?.({ clientX: x, clientY: 0, pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, preventDefault() {}, ...extra });
   return { send, calls };
@@ -35,4 +35,15 @@ test('perder a captura cancela o gesto mesmo se o botão for solto sobre outro a
   send('lostpointercapture', 10);
   send('pointerup', 10);
   assert.deepEqual(calls, []);
+});
+
+test('segurar o dedo não desarma a mira nem vira dose comum ao soltar', () => {
+  const { send, calls } = ligar();
+  send('pointerdown', 10);
+  send('contextmenu', 10);
+  assert.deepEqual(calls, [], 'o menu do toque longo não cancela a mira no meio do gesto');
+  send('pointerup', 10);
+  assert.deepEqual(calls, [['tap', 10]]);
+  send('contextmenu', 10);
+  assert.deepEqual(calls.at(-1), ['cancel'], 'o botão direito do mouse ainda cancela');
 });

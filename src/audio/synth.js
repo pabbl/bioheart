@@ -234,7 +234,8 @@ export function createSynth() {
       score = createScore(ctx, musicChannel, noiseBuffer);
       ctx.addEventListener('statechange', syncAudio);
     }
-    if (ctx.state === 'suspended' && visible && enabled) ctx.resume().catch(() => {});
+    // o Safari do iPhone usa 'interrupted' depois de uma ligação
+    if (['suspended', 'interrupted'].includes(ctx.state) && visible && enabled) ctx.resume().catch(() => {});
     syncAudio();
   }
 

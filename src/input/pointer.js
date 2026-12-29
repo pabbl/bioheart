@@ -44,6 +44,7 @@ export function bindPointer(el, { hover, tap, pan, leave, cancel }) {
   el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') leave(); });
   el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
+    if (press) return; // toque longo no Android: o gesto ainda vai terminar no pointerup
     cancel(); // botão direito desarma a mira
   });
   return clear;
