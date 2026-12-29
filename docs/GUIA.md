@@ -1,8 +1,10 @@
 # Guia da campanha
 
-A campanha segue cinco fases, nesta ordem: Feira da Baixada, Porto da Brisa, Orla do Rio, Paris e Berlim. Cada vitória libera a próxima. Se perder, repita a fase; sair e voltar retoma a primeira ainda não vencida. Depois de concluir as cinco, use Repetir campanha para voltar à Feira, preservando o caixa, melhorias e recordes. A posição na repetição vale para a sessão atual.
+A campanha tem cinco fases, nesta ordem: Feira da Baixada, Porto da Brisa, Orla do Rio, Paris e Berlim. Cada vitória libera a próxima. **Jogar fase** começa a primeira ainda não vencida.
 
-**Nova campanha**, nas Configurações do menu, é diferente: pede confirmação antes de apagar fases vencidas, recordes, saldo, melhorias e especiais. Mantém idioma e preferências de áudio e movimento.
+Em **Fases** você escolhe qualquer mapa já vencido para jogar de novo. Dinheiro e recorde contam normalmente. Se perder ou desistir da repetição, o menu volta para a fase em que você estava na campanha. Depois de vencer as cinco, todas ficam abertas.
+
+**Nova campanha**, nas Configurações do menu, começa do zero. Ela pede confirmação antes de apagar fases vencidas, recordes, saldo, melhorias e especiais. Mantém idioma e preferências de áudio e movimento.
 
 | Fase | Civis | Doses iniciais | Meta base (infectados) | Reforços (alerta) |
 |---|---:|---:|---|---|
@@ -69,7 +71,6 @@ Na Loja permanente, desbloqueie um especial com o caixa acumulado e equipe o que
 | Sino | Chamador, atrai civis próximos | R$ 160 |
 
 Com um especial equipado, pressione G ou o botão Especial e escolha um civil. Essa ação gasta uma dose comum, mas a vítima que virar zumbi assume o tipo equipado. Doses comuns continuam funcionando normalmente. O especial pode gerar apenas um zumbi por partida. Se a vítima for curada antes da conversão, você pode tentar usar o especial de novo, gastando outra dose. Os nomes dos especiais aparecem somente na coleção da Loja.
-
 
 O selo **Meta batida** indica que a quantidade mínima de infectados foi alcançada. Com a meta batida e sem zumbis nem civis incubando, você pode gastar as doses restantes ou encerrar a partida. O resultado mostra vitória ou derrota, recompensa e saldo do caixa, com um botão para seguir para a próxima fase ou repetir a atual.
 

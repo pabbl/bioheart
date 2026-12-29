@@ -1,6 +1,7 @@
 {
   "name": "bioheart",
   "version": "0.5.0",
+  "description": "Jogo de estratégia em pixel art: solte a infecção e faça a horda crescer.",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,5 +13,12 @@
     "balance": "node tools/balance-v040.mjs"
   },
   "license": "MIT",
-  "homepage": "https://pabbl.github.io/bioheart/"
+  "homepage": "https://pabbl.github.io/bioheart/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pabbl/bioheart.git"
+  },
+  "engines": {
+    "node": ">=24"
+  }
 }

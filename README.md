@@ -1,56 +1,96 @@
 # BIOHEART
 
-[**Jogar no navegador**](https://pabbl.github.io/bioheart/) · [Guia da campanha](docs/GUIA.md) · [Versões](CHANGELOG.md)
+Jogo de estratégia em pixel art em que você é a infecção. Você tem três doses para começar um surto no meio da feira. Depois disso, a horda anda sozinha, e o seu trabalho é decidir onde ela explode.
 
-Três doses, 55 pessoas e um vigia na Feira da Baixada. Escolha onde começar o surto e tente converter 24 pessoas antes que a cidade feche o cerco. Se a horda ficar espalhada, use a Sirene para atrair os zumbis de volta. Guarde a Ruptura para quando um zumbi estiver no meio deles.
+**[Jogar no navegador](https://pabbl.github.io/bioheart/)** (computador ou celular, em português ou inglês)
 
-[![Horda atravessando a praça da Feira da Baixada](docs/feira.gif)](https://pabbl.github.io/bioheart/)
+[![Uma Ruptura e um Frenesi levam o surto pela Orla do Rio](docs/horda.gif)](https://pabbl.github.io/bioheart/)
 
-## Da Feira a Berlim
+Nesta partida na Orla do Rio, uma Ruptura seguida de Frenesi levou o surto de 16 para 51 infectados em dez segundos. Os GIFs desta página estão acelerados.
 
-Cada vitória abre o próximo mapa. O dinheiro entra sozinho no caixa da partida. Gaste no Lab para segurar o surto agora ou leve o saldo para a Loja e melhore a próxima tentativa.
+## Como funciona
 
-Em Berlim, a Sentinela cura de mais longe. Se ela chegar perto de um grupo que você acabou de infectar, pode interromper a cadeia.
+Aplique uma dose em um civil. Ele vira zumbi, morde quem alcançar e morre em pouco tempo, então a cadeia só continua se houver gente por perto. Cada conversão rende R$ 2.
 
-![A Sentinela chega a Berlim e o jogo anuncia o alcance da cura](docs/berlim.gif)
+Gaste esse dinheiro durante a partida em habilidades e mutações, ou leve o saldo para a Loja e comece a próxima tentativa mais forte. Enquanto isso, o alerta da cidade sobe. Aos 100%, o cordão sanitário fecha o bairro.
+
+![A primeira dose na Feira da Baixada](docs/feira.gif)
+
+| Habilidade | Tecla | Para que serve |
+| --- | --- | --- |
+| Sirene | <kbd>Z</kbd> | Chama a horda para um ponto do mapa |
+| Ruptura | <kbd>X</kbd> | Sacrifica um zumbi e infecta quem está em volta |
+| Frenesi | <kbd>C</kbd> | Deixa a horda 50% mais rápida por 4 segundos |
+| Rastro | <kbd>B</kbd> | Deixa uma poça que infecta o primeiro civil que passar |
+
+## Fases
+
+São cinco mapas, da Feira da Baixada a Berlim. Vencer um abre o seguinte, e os que você já venceu podem ser repetidos para juntar dinheiro ou melhorar o recorde.
+
+![Tela de fases com três mapas abertos e dois sem sinal](docs/fases.png)
+
+Cada mapa tem um chefe que chega no meio da partida. A Sentinela, em Berlim, cura civis de mais longe e pode cortar uma cadeia que acabou de começar. Se você infectar o chefe, ele entra para a horda.
+
+![A Sentinela chega a Berlim e acaba infectada](docs/chefe.gif)
+
+Custos, tempos de recarga, melhorias e a vantagem de cada chefe estão no [guia da campanha](docs/GUIA.md).
 
 ## Controles
 
-Clique ou toque em um civil para aplicar a dose. Em telas estreitas, arraste o mapa para ver o resto do bairro. Para usar um Especial, equipe-o na Loja e ative o botão antes de escolher o alvo. Ele consome uma dose.
+| | Mouse e toque | Teclado |
+| --- | --- | --- |
+| Mirar | Clique ou toque no alvo | Setas ou <kbd>WASD</kbd>; <kbd>Tab</kbd> troca de alvo |
+| Confirmar | O próprio clique | <kbd>Enter</kbd> ou <kbd>Espaço</kbd> |
+| Mover a câmera | Arraste, em telas estreitas | Segue o cursor |
+| Abrir o Lab | Botão Lab | <kbd>V</kbd> |
+| Dose especial | Botão Especial, depois o alvo | <kbd>G</kbd> |
+| Cancelar a mira ou pausar | Botão direito, botão de pausa | <kbd>Esc</kbd> |
+| Velocidade e som | Botões do painel | <kbd>F</kbd> e <kbd>M</kbd> |
 
-| Tecla | Ação |
-| --- | --- |
-| Setas ou WASD | Mover a mira |
-| Tab | Alternar entre alvos |
-| Enter ou Espaço | Confirmar |
-| Z, X, C, B | Sirene, Ruptura, Frenesi, Rastro |
-| V, G | Abrir o Lab, ativar o Especial |
-| Esc | Cancelar a mira ou pausar |
-| F, M | Mudar velocidade, ligar ou desligar som |
-
-O progresso fica no navegador, em `breu.save`. O site publicado e o servidor local usam armazenamentos separados. Em Configurações você pode trocar o idioma, ajustar música e efeitos separadamente ou reduzir o movimento.
+O progresso fica salvo no próprio navegador. Limpar os dados do site apaga a campanha.
 
 ## Rodar localmente
 
-Com Node.js 24, na raiz do projeto, execute `npm run serve` e abra [127.0.0.1:8137](http://127.0.0.1:8137/). O servidor entrega os módulos ES diretamente. Não há etapa de instalação ou compilação.
+Precisa de Node.js 24. Não há dependências para instalar nem etapa de build.
 
-A simulação em [src/sim](src/sim) avança a 60 passos por segundo. [src/main.js](src/main.js) recebe os comandos e distribui os eventos ao Canvas 2D e ao Web Audio. Os mapas ficam em [src/levels](src/levels) e os textos em [src/ui/strings](src/ui/strings).
+```sh
+git clone https://github.com/pabbl/bioheart.git
+cd bioheart
+npm run serve
+```
+
+Abra <http://127.0.0.1:8137>. Abrir o `index.html` direto do disco não funciona, porque o navegador bloqueia módulos ES em `file://`.
+
+## Código
+
+JavaScript puro, Canvas 2D e Web Audio. Mapas, sprites e sons são gerados pelo código.
+
+| Pasta | O que tem |
+| --- | --- |
+| [`src/sim`](src/sim) | Regras do jogo, a 60 passos por segundo, sem DOM nem relógio |
+| [`src/levels`](src/levels) | Os cinco mapas, em dados |
+| [`src/render`](src/render) | Cidade, personagens, luz e efeitos |
+| [`src/audio`](src/audio) | Música e efeitos sonoros |
+| [`src/ui`](src/ui) | Telas, painel e textos nos dois idiomas |
+| [`src/persist`](src/persist) | Save, compras e sincronização entre abas |
+
+A simulação recebe comandos e devolve eventos. A mesma seed com os mesmos comandos dá sempre a mesma partida, e é assim que os testes medem o equilíbrio das fases. Para fixar a seed no jogo, use `?seed=1907` no endereço.
 
 ## Testes
 
 ```sh
-npm test
-npm run smoke
-npm run acceptance
-node tools/paired.mjs porto > porto.tsv
+npm test              # regras, save e entrada
+npm run smoke         # joga pela interface, no Chrome
+npm run acceptance    # conteúdo das cinco fases, no Chrome
+npm run equilibrio    # taxa de vitória dos jogadores automáticos
 ```
 
-Os testes de navegador abrem um perfil temporário do Chrome. Se necessário, defina `CHROME` com o caminho do executável. O último comando compara sete estratégias automáticas em 20 seeds iguais. Omita `porto` para rodar as cinco fases.
+O smoke aceita o nome de um roteiro, como `npm run smoke -- fases`. Se o Chrome não estiver no lugar padrão, aponte a variável `CHROME` para o executável.
 
-Para reproduzir uma partida, abra [o jogo com seed fixa](https://pabbl.github.io/bioheart/?seed=1907). Use a mesma fase, melhorias e comandos nos mesmos passos da simulação. Ao relatar um problema, inclua a versão, o navegador, a fase e os passos até a falha.
+Achou um bug? [Abra uma issue](https://github.com/pabbl/bioheart/issues) com o navegador, a fase e o que você fez antes de acontecer.
 
-## Distribuição e créditos
+## Licença
 
-A branch `gh-pages` contém `index.html`, `css/`, `src/`, `.nojekyll`, `LICENSE` e `docs/licenses/`. Para hospedar em outro endereço, extraia o ZIP da [última versão](https://github.com/pabbl/bioheart/releases/latest) na pasta pública de um servidor HTTP.
+Código e arte sob a [licença MIT](LICENSE). A fonte [Creepster](docs/licenses/Creepster-SOURCE.md), da Font Diner, usa a [SIL Open Font License 1.1](docs/licenses/Creepster-OFL.txt). A foto de perfil no menu não faz parte da licença.
 
-Criado por [@pabbl](https://github.com/pabbl). Código e recursos originais sob a [licença MIT](LICENSE). A fonte [Creepster](docs/licenses/Creepster-SOURCE.md), de Font Diner, mantém a [SIL OFL 1.1](docs/licenses/Creepster-OFL.txt). A [foto do perfil](https://github.com/pabbl) identifica o autor no menu e fica fora da licença do código.
+Feito por [@pabbl](https://github.com/pabbl).
