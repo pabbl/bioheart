@@ -1,0 +1,16 @@
+{
+  "name": "bioheart",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node tools/servir.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "equilibrio": "node tests/equilibrio.js",
+    "acceptance": "node tools/acceptance-v030.mjs",
+    "balance": "node tools/balance-v040.mjs"
+  },
+  "license": "MIT",
+  "homepage": "https://pabbl.github.io/bioheart/"
+}

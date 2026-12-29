@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#1b080e">
+  <meta name="description" content="Solte a infecção, reúna a horda e avance pela campanha. Um jogo em pixel art.">
+  <title>BIOHEART</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%231b080e%22%2F%3E%3Cpath%20fill%3D%22%23ff453e%22%20d%3D%22M7%200h1v1h-1zM8%200h1v1h-1zM5%201h1v1h-1zM6%201h1v1h-1zM7%201h1v1h-1zM8%201h1v1h-1zM9%201h1v1h-1zM10%201h1v1h-1zM4%202h1v1h-1zM5%202h1v1h-1zM10%202h1v1h-1zM11%202h1v1h-1zM4%203h1v1h-1zM5%203h1v1h-1zM10%203h1v1h-1zM11%203h1v1h-1zM5%204h1v1h-1zM6%204h1v1h-1zM7%204h1v1h-1zM8%204h1v1h-1zM9%204h1v1h-1zM10%204h1v1h-1zM7%205h1v1h-1zM8%205h1v1h-1zM2%206h1v1h-1zM3%206h1v1h-1zM4%206h1v1h-1zM7%206h1v1h-1zM8%206h1v1h-1zM11%206h1v1h-1zM12%206h1v1h-1zM13%206h1v1h-1zM1%207h1v1h-1zM2%207h1v1h-1zM3%207h1v1h-1zM4%207h1v1h-1zM5%207h1v1h-1zM7%207h1v1h-1zM8%207h1v1h-1zM10%207h1v1h-1zM11%207h1v1h-1zM12%207h1v1h-1zM13%207h1v1h-1zM14%207h1v1h-1zM0%208h1v1h-1zM1%208h1v1h-1zM5%208h1v1h-1zM6%208h1v1h-1zM7%208h1v1h-1zM8%208h1v1h-1zM9%208h1v1h-1zM10%208h1v1h-1zM14%208h1v1h-1zM15%208h1v1h-1zM0%209h1v1h-1zM1%209h1v1h-1zM5%209h1v1h-1zM10%209h1v1h-1zM14%209h1v1h-1zM15%209h1v1h-1zM0%2010h1v1h-1zM1%2010h1v1h-1zM5%2010h1v1h-1zM10%2010h1v1h-1zM14%2010h1v1h-1zM15%2010h1v1h-1zM1%2011h1v1h-1zM2%2011h1v1h-1zM3%2011h1v1h-1zM4%2011h1v1h-1zM5%2011h1v1h-1zM7%2011h1v1h-1zM8%2011h1v1h-1zM10%2011h1v1h-1zM11%2011h1v1h-1zM12%2011h1v1h-1zM13%2011h1v1h-1zM14%2011h1v1h-1zM2%2012h1v1h-1zM3%2012h1v1h-1zM4%2012h1v1h-1zM7%2012h1v1h-1zM8%2012h1v1h-1zM11%2012h1v1h-1zM12%2012h1v1h-1zM13%2012h1v1h-1zM7%2013h1v1h-1zM8%2013h1v1h-1zM6%2014h1v1h-1zM7%2014h1v1h-1zM8%2014h1v1h-1zM9%2014h1v1h-1z%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="css/bioheart.css">
+  <link rel="stylesheet" href="css/hud-zombie.css">
+  <link rel="stylesheet" href="css/settings.css">
+  <link rel="modulepreload" href="src/main.js">
+  <link rel="modulepreload" href="src/render/scene.js">
+  <link rel="modulepreload" href="src/sim/index.js">
+  <link rel="modulepreload" href="src/levels/index.js">
+  <link rel="modulepreload" href="src/ui/i18n.js">
+</head>
+<body>
+  <main id="jogo">
+    <div id="manchete" role="region" data-t-aria="news.label" hidden><p aria-live="polite"></p></div>
+
+    <div id="palco">
+      <canvas id="tela" tabindex="-1" role="application" data-t-aria="canvas.label"></canvas>
+      <button type="button" id="encerrar" class="botao" data-acao="encerrar" hidden><span data-t="finish.button">Encerrar partida</span> <kbd aria-hidden="true">E</kbd></button>
+      <p id="dica" hidden></p>
+    </div>
+
+    <div id="painel" role="group" data-t-aria="panel.label" hidden>
+      <div class="grupo" id="grupo-cortes">
+        <span class="rotulo"><span data-t="hud.cuts">Cortes</span><span class="so-leitor" id="cortes-texto"></span></span>
+        <div class="fileira" id="disjuntores" aria-hidden="true"></div>
+      </div>
+      <div class="grupo" id="grupo-doses">
+        <span class="rotulo"><span data-t="hud.doses">Doses</span><span class="so-leitor" id="doses-texto"></span></span>
+        <div class="fileira" id="ampolas" aria-hidden="true"></div>
+      </div>
+      <div class="grupo" id="grupo-saldo">
+        <span class="rotulo" data-t="hud.money">Saldo</span>
+        <strong class="dinheiro" id="saldo">R$ 0</strong>
+      </div>
+      <div class="grupo medidor" id="grupo-contagio">
+        <div class="cabeca"><span class="rotulo" data-t="hud.contagion">Contágio</span><span class="rotulo" id="conta"></span></div>
+        <div id="barra" role="progressbar" data-t-aria="hud.contagion" aria-valuemin="0">
+          <i id="barra-cheia"></i>
+          <div id="marcos" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="grupo medidor" id="grupo-alerta">
+        <div class="cabeca"><span class="rotulo" data-t="hud.alert">Alerta</span><span class="rotulo" id="alerta-valor"></span></div>
+        <div id="alerta" role="progressbar" data-t-aria="hud.alert" aria-valuemin="0" aria-valuemax="100"><i id="alerta-cheio"></i></div>
+      </div>
+      <div class="grupo" id="poderes" role="group" data-t-aria="hud.powers"></div>
+      <div class="grupo botoes">
+        <button type="button" class="chave" data-acao="velocidade" id="b-velocidade" data-t-aria="hud.speed" aria-pressed="false"><img alt=""></button>
+        <button type="button" class="chave" data-acao="som" id="b-som" data-t-aria="hud.sound" aria-pressed="true"><img alt=""></button>
+        <button type="button" class="chave" data-acao="pausar" id="b-pausa" data-t-aria="hud.pause"><img alt=""></button>
+      </div>
+    </div>
+  </main>
+
+  <section id="menu" class="tela" aria-labelledby="menu-titulo" hidden>
+    <figure id="camera-feed" class="camera-surto" aria-hidden="true">
+      <div class="camera-visor">
+      <svg id="camera-original" viewBox="0 0 112 76" preserveAspectRatio="xMidYMid meet" shape-rendering="crispEdges" focusable="false">
+        <defs>
+          <pattern id="grade-cam" width="4" height="4" patternUnits="userSpaceOnUse"><path fill="#45222d" d="M0 0h1v1H0z"/></pattern>
+          <pattern id="tela-cam" width="4" height="4" patternUnits="userSpaceOnUse"><path fill="#190c16" fill-opacity=".22" d="M0 3h4v1H0z"/></pattern>
+        </defs>
+        <path fill="#1c1019" d="M0 0h112v76H0z"/>
+        <!-- A portinhola de aço e as azulejadas do mercado, em contraluz. -->
+        <path fill="#40232e" d="M0 0h71v42H0z"/><path fill="#58303b" d="M0 6h66v2H0zm0 6h66v2H0zm0 6h65v2H0zm0 6h62v2H0zm0 6h59v2H0zm0 6h55v2H0z"/>
+        <path fill="#33202a" d="M72 0h40v46H72z"/><path fill="#613843" d="M75 3h16v11H75zm18 0h16v11H93zM75 16h16v11H75zm18 0h16v11H93z"/>
+        <path fill="url(#grade-cam)" d="M0 0h112v76H0z"/>
+        <!-- Um feirante de avental ainda preso ao pescoço, já transformado. -->
+        <path fill="#0d1c1c" d="M7 76V65h7v-5h16v-6h14v-8h8v-7h-3V28h2V18h6v-7h7V7h21v4h8v5h6v11h3v15h-4v9h-6v5h6v6h9v6h5v8z"/>
+        <path fill="#354e41" d="M10 76V68h8v-5h14v-4h12v-5h9v-8h17v7h10v6h14v5h11v7h7v5z"/>
+        <path fill="#6b8060" d="M17 68h10v-5h9v-4h8v-3h9v4h-6v4h-9v3h-7v5H17zm60-12h7v4h8v4h8v4h-9v-3h-9z"/>
+        <path fill="#abb292" d="M43 57h5v4h-5v4h-4v8h25v-8h4v-3h5v4h-4v6h-2v4H34v-9h3v-5h6z"/>
+        <path fill="#23372f" d="M45 70h9v3h-9zm27-4h5v5h-5zm-50 7h6v3h-6z"/>
+        <path fill="#344a3d" d="M54 25h5V15h7v-4h15v3h8v5h6v9h3v12h-4v8h-5v7h-8v3H66v-4h-7v-9h-4z"/>
+        <path fill="#819673" d="M55 25h6v-7h7v-4h11v3h8v6h4v8h-4v8h-6v9h-3v5H65v-5h-5v-9h-4v-5h-3v-8h2z"/>
+        <path fill="#b4bea0" d="M56 25h6v-6h7v-3h10v3h5v4H71v3h-6v3h-9zm3 12h6v4h-5zm10-3h4v5h-5zm-5 12h4v4h-4z"/>
+        <path fill="#48644d" d="M54 22h6v-8h8v-4h15v3h7v5h5v6h-5v-4h-6v-3h-6v-3h-8v3h-8v8h-8z"/>
+        <path fill="#23372f" d="M52 28h8v2h7v5h-9v-2h-6zm25-2h12v3h5v5h-8v3H76v-6h-3v-3h4z"/>
+        <path fill="#d2dca8" d="M57 30h5v2h-5zm22 2h6v2h-6z"/>
+        <path fill="#9a5a47" d="M89 22h4v7h-5v-3h-5v-3h6zm-2 16h5v4h-4v6h-4v4h-3V41h6z"/>
+        <path fill="#263b32" d="M69 33h3v5h4v3h-7v-3h-4v-3h4z"/>
+        <path fill="#111d1b" d="M62 42h7v1h10v-2h4v6h-3v5h-6v2h-6v-3h-4v-4h-2z"/>
+        <path fill="#aab39a" d="M64 43h4v3h-4zm9 1h4v2h-4zm-4 5h3v2h-3zm7-1h3v2h-3z"/>
+        <path fill="#6a473a" d="M61 45h2v5h3v5h-3v-3h-2zm18 6h3v4h-3z"/>
+        <path fill="url(#tela-cam)" d="M0 0h112v76H0z"/>
+        <path d="M4 12V4h8m88 0h8v8M4 64v8h8m88 0h8v-8" fill="none" stroke="#f37d72"/>
+      </svg>
+      <img id="camera-specimen" alt="" hidden>
+      </div>
+      <figcaption><span><i></i> <span id="camera-number">CAM 01</span></span><b>BH / 05</b></figcaption>
+    </figure>
+    <h1 id="menu-titulo"><span class="so-leitor">BIOHEART</span><span id="letreiro" aria-hidden="true"></span></h1>
+    <div class="menu-base">
+      <p class="regra"><span data-t="menu.rule1">Solte o primeiro zumbi.</span><br><span data-t="menu.rule2">Faça a horda crescer.</span></p>
+      <nav data-t-aria="menu.nav">
+        <button type="button" class="botao principal" data-acao="jogar" data-foco data-t="menu.play">Jogar fase</button>
+        <p id="mapas" class="recorde" role="status"></p>
+        <p class="recorde" id="recorde"></p>
+        <button type="button" class="opcao" data-acao="como" data-t="menu.how">Ver como jogar</button>
+        <button type="button" class="opcao" data-acao="melhorias" data-t="menu.upgrades">Comprar melhorias</button>
+        <button type="button" class="opcao" data-acao="configuracoes" data-t="settings.open">Configurações</button>
+        <button type="button" class="opcao idioma" data-acao="idioma" data-t="lang.button" data-t-aria="lang.label"></button>
+      </nav>
+    </div>
+    <a class="autor" href="https://github.com/pabbl" target="_blank" rel="noopener noreferrer" aria-label="Created by @pabbl · GitHub">
+      <img src="src/render/pabbl.jpg" width="36" height="36" alt="">
+      <span>Created by<strong>@pabbl</strong></span>
+    </a>
+  </section>
+
+  <section id="como" class="tela folha" aria-labelledby="como-titulo" hidden>
+    <div class="coluna larga">
+      <h2 id="como-titulo" data-t="how.title">Como jogar</h2>
+      <p data-t="how.lead"></p>
+      <div class="regra-central">
+        <figure>
+          <canvas id="demo-aceso" width="96" height="54" role="img" data-t-aria="how.litAria"></canvas>
+          <figcaption data-t-html="how.lit"></figcaption>
+        </figure>
+        <figure>
+          <canvas id="demo-breu" width="96" height="54" role="img" data-t-aria="how.darkAria"></canvas>
+          <figcaption data-t-html="how.dark"></figcaption>
+        </figure>
+      </div>
+
+      <div class="tutorial-bloco tutorial-basico">
+        <dl class="acoes tutorial-acoes">
+          <dt data-t="how.dose"></dt>
+          <dd data-t="how.doseText"></dd>
+          <dt data-t="how.cut"></dt>
+          <dd data-t="how.cutText"></dd>
+          <dt data-t="how.money"></dt>
+          <dd id="como-dinheiro"></dd>
+          <dt data-t="how.evolve"></dt>
+          <dd data-t="how.evolveText"></dd>
+          <dt data-t="how.goal"></dt>
+          <dd id="como-meta"></dd>
+          <dt data-t="how.finish"></dt>
+          <dd data-t="how.finishText"></dd>
+        </dl>
+      </div>
+
+      <section class="tutorial-bloco tutorial-poderes" aria-labelledby="como-poderes-titulo">
+        <h3 id="como-poderes-titulo" data-t="how.powers"></h3>
+        <div id="como-poderes" class="lista-poderes"></div>
+        <dl class="acoes">
+          <dt data-t="how.specialDose"></dt><dd data-t="how.specialDoseText"></dd>
+        </dl>
+      </section>
+
+      <section class="tutorial-bloco tutorial-ameacas" aria-labelledby="como-ameacas-titulo">
+        <h3 id="como-ameacas-titulo" data-t="how.warningTitle"></h3>
+        <dl class="acoes">
+          <dt data-t="how.alert"></dt><dd data-t="how.alertText"></dd>
+          <dt data-t="how.guards"></dt><dd data-t="how.guardsText"></dd>
+          <dt data-t="how.bosses"></dt><dd data-t="how.bossesText"></dd>
+        </dl>
+      </section>
+
+      <h3 data-t="how.cast">Quem vira o quê</h3>
+      <ul class="elenco">
+        <li><canvas data-tipo="morador" width="17" height="17"></canvas><span data-t="how.becomes">vira</span><canvas data-tipo="arrastado" width="17" height="17"></canvas><p data-t-html="cast.morador"></p></li>
+        <li><canvas data-tipo="entregador" width="17" height="17"></canvas><span data-t="how.becomes">vira</span><canvas data-tipo="disparado" width="17" height="17"></canvas><p data-t-html="cast.entregador"></p></li>
+        <li><canvas data-tipo="feirante" width="17" height="17"></canvas><span data-t="how.becomes">vira</span><canvas data-tipo="estufado" width="17" height="17"></canvas><p data-t-html="cast.feirante"></p></li>
+        <li><canvas data-tipo="enfermeiro" width="17" height="17"></canvas><span data-t="how.becomes">vira</span><canvas data-tipo="cuspidor" width="17" height="17"></canvas><p data-t-html="cast.enfermeiro"></p></li>
+        <li><canvas data-tipo="seguranca" width="17" height="17"></canvas><span data-t="how.becomes">vira</span><canvas data-tipo="brutamontes" width="17" height="17"></canvas><p data-t-html="cast.seguranca"></p></li>
+        <li><canvas data-tipo="pregador" width="17" height="17"></canvas><span data-t="how.becomes">vira</span><canvas data-tipo="chamador" width="17" height="17"></canvas><p data-t-html="cast.pregador"></p></li>
+        <li><canvas data-tipo="guarda" width="17" height="17"></canvas><span data-t="how.becomes">vira</span><canvas data-tipo="berrante" width="17" height="17"></canvas><p data-t-html="cast.guarda"></p></li>
+      </ul>
+
+      <h3 data-t="how.controls">Controles</h3>
+      <dl class="acoes">
+        <dt data-t="how.mouse"></dt><dd data-t="how.mouseText"></dd>
+        <dt data-t="how.touch"></dt><dd data-t="how.touchText"></dd>
+        <dt data-t="how.keyboard"></dt><dd data-t-html="how.keyboardText"></dd>
+      </dl>
+
+      <div class="linha">
+        <button type="button" class="botao principal" data-acao="jogar" data-t="menu.play">Jogar fase</button>
+        <button type="button" class="botao" data-acao="voltar" data-foco></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="melhorias" class="tela folha" aria-labelledby="melhorias-titulo" hidden>
+    <div class="coluna">
+      <header class="loja-topo">
+        <h2 id="melhorias-titulo" data-t="upgrades.title">Loja</h2>
+        <p><span data-t="upgrades.have"></span> <strong id="caixa" class="dinheiro"></strong></p>
+        <button type="button" class="botao" data-acao="voltar" data-foco></button>
+      </header>
+      <p class="aviso" id="aviso-melhorias" role="status"></p>
+      <div class="loja-bancada">
+        <div class="loja-implantes">
+          <ul id="lista-melhorias"></ul>
+        </div>
+        <div class="loja-tanques">
+          <h3 id="especiais-titulo" data-t="special.title"></h3>
+          <ul id="lista-especiais" aria-labelledby="especiais-titulo"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="evoluir" class="tela gaveta" role="dialog" aria-modal="true" aria-labelledby="evo-titulo" hidden>
+    <div class="gaveta-caixa">
+      <div class="gaveta-cabeca">
+        <h2 id="evo-titulo" data-t="evo.title">Evoluções</h2>
+        <strong class="dinheiro" id="evo-saldo"></strong>
+        <button type="button" class="botao" data-acao="voltar" data-foco data-t="evo.close">Voltar ao jogo</button>
+      </div>
+      <div id="abas" role="tablist" data-t-aria="evo.branches"></div>
+      <div id="ramos"></div>
+      <p class="aviso" id="evo-aviso" role="status"></p>
+      <p class="nota" data-t="evo.lead"></p>
+    </div>
+  </section>
+
+  <section id="pausa" class="tela modal" role="dialog" aria-modal="true" aria-labelledby="pausa-titulo" hidden>
+    <div class="coluna">
+      <h2 id="pausa-titulo" data-t="pause.title">Jogo pausado</h2>
+      <nav class="pilha" data-t-aria="pause.nav">
+        <button type="button" class="botao principal" data-acao="continuar" data-foco data-t="pause.continue">Continuar partida</button>
+        <button type="button" class="opcao" data-acao="reiniciar" data-t="pause.restart">Reiniciar fase</button>
+        <button type="button" class="opcao" data-acao="como" data-t="menu.how">Ver como jogar</button>
+        <button type="button" class="opcao" data-acao="configuracoes" data-t="settings.open">Configurações</button>
+        <button type="button" class="opcao idioma" data-acao="idioma" data-t="lang.button" data-t-aria="lang.label"></button>
+        <button type="button" class="opcao" data-acao="menu" data-t="pause.menu">Sair para o menu</button>
+      </nav>
+    </div>
+  </section>
+
+  <section id="configuracoes" class="tela modal" role="dialog" aria-modal="true" aria-labelledby="configuracoes-titulo" hidden>
+    <div class="coluna">
+      <h2 id="configuracoes-titulo" data-t="settings.title">Configurações</h2>
+      <div class="controle-volume">
+        <div class="controle-cabeca">
+          <label for="volume-musica" data-t="settings.musicVolume">Música</label>
+          <output id="valor-musica" for="volume-musica">70%</output>
+        </div>
+        <input id="volume-musica" type="range" min="0" max="100" step="1" value="70" data-foco>
+      </div>
+      <div class="controle-volume">
+        <div class="controle-cabeca">
+          <label for="volume-efeitos" data-t="settings.effectsVolume">Efeitos sonoros</label>
+          <output id="valor-efeitos" for="volume-efeitos">80%</output>
+        </div>
+        <input id="volume-efeitos" type="range" min="0" max="100" step="1" value="80">
+      </div>
+      <div class="config-opcoes">
+        <button type="button" class="opcao" data-acao="som" data-rotulo="som"></button>
+        <button type="button" class="opcao" data-acao="musica" aria-pressed="true">Música</button>
+        <button type="button" class="opcao" data-acao="movimento" data-rotulo="movimento"></button>
+      </div>
+      <div id="nova-campanha-bloco" hidden>
+        <button type="button" class="botao nova-campanha" data-acao="nova-campanha" data-t="campaign.reset">Nova campanha</button>
+        <p data-t="campaign.resetNote"></p>
+      </div>
+      <p class="aviso" id="aviso-configuracoes" role="status"></p>
+      <div class="linha"><button type="button" class="botao" data-acao="voltar" data-t="settings.close">Voltar</button></div>
+    </div>
+  </section>
+
+  <section id="resultado" class="tela modal" role="dialog" aria-modal="true" aria-labelledby="resultado-titulo" hidden>
+    <div class="coluna">
+      <h2 id="resultado-titulo"></h2>
+      <canvas id="postes" width="132" height="46" role="img"></canvas>
+      <p class="forte" id="resultado-texto"></p>
+      <p id="resultado-dica"></p>
+      <p id="resultado-dinheiro"></p>
+      <p class="aviso" id="resultado-aviso" role="status"></p>
+      <div class="linha">
+        <button type="button" class="botao principal" data-acao="proxima" id="b-proxima" hidden></button>
+        <button type="button" class="botao principal" data-acao="reiniciar" data-foco id="b-denovo"></button>
+        <button type="button" class="botao" data-acao="melhorias" data-t="menu.upgrades">Comprar melhorias</button>
+        <button type="button" class="opcao" data-acao="menu" data-t="result.menu">Voltar ao menu</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="queda" aria-hidden="true"></div>
+  <p id="voz" class="so-leitor" role="status" aria-live="polite"></p>
+  <p id="arranque">Se esta frase não sumir, abra o jogo pelo servidor local. If this line stays, open the game through the local server: <code>node tools/servir.mjs</code></p>
+  <noscript><p class="sem-js">BIOHEART precisa de JavaScript. / BIOHEART needs JavaScript.</p></noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
