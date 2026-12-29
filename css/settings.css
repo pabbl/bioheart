@@ -1,0 +1,23 @@
+/* Dois controles de áudio independentes, com rótulos e valores sempre visíveis. */
+#configuracoes .coluna { max-width: 500px; gap: 14px; }
+#configuracoes .controle-volume {
+  border: 1px solid #78515e; background: #20141c; padding: 10px 14px 2px;
+}
+#configuracoes .controle-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#configuracoes .controle-cabeca label { font-weight: 600; color: var(--cal); }
+#configuracoes output { color: var(--dinheiro); font-variant-numeric: tabular-nums; font-weight: 700; }
+#configuracoes input[type=range] {
+  appearance: auto; accent-color: #d77d85; cursor: pointer; min-height: 44px; width: 100%;
+  margin: 0; padding: 0; touch-action: pan-y;
+}
+/* Rótulos de alternância mudam de comprimento; cada controle mantém sua posição e largura. */
+#configuracoes .config-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+#configuracoes .config-opcoes .opcao { min-width: 0; min-height: 44px; padding: 4px 9px; border: 1px solid #78515e; background: #20141c; font-size: 24px; text-align: center; overflow-wrap: break-word; }
+#configuracoes .config-opcoes [data-acao="movimento"] { grid-column: 1 / -1; }
+@media (max-height: 520px) and (orientation: landscape) {
+  #configuracoes .coluna { gap: 6px; }
+  #configuracoes .controle-volume { padding-top: 5px; }
+  #configuracoes .config-opcoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #configuracoes .config-opcoes [data-acao="movimento"] { grid-column: auto; }
+  #configuracoes .config-opcoes .opcao { font-size: 12px; }
+}
