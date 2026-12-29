@@ -323,7 +323,7 @@ export function createScreens(doc, { onAction }) {
       const total = result.campaignTotal ?? 1;
       sections.resultado.classList.toggle('resultado-vitoria', won);
       sections.resultado.classList.toggle('resultado-derrota', !won);
-      $('resultado-titulo').textContent = t(won ? campaignFinished ? 'result.complete' : 'result.won' : 'result.lost');
+      $('resultado-titulo').textContent = t(won ? campaignFinished ? result.level?.nightmare ? 'nightmare.complete' : 'result.complete' : 'result.won' : 'result.lost');
       $('resultado-texto').textContent = t('result.campaign', position, total);
       progress.replaceChildren(...Array.from({ length: total }, (_, i) => {
         const stage = doc.createElement('li');

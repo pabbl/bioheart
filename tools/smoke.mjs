@@ -1451,6 +1451,9 @@ async function nights(browser, url) {
   await press(page, 'esc');
   await waitMode(page, 'pausa');
   check(await page.eval("document.querySelectorAll('#pausa-missoes li').length === 3"), 'a pausa acompanha as missões');
+  await page.press('#pausa [data-acao="idioma"]');
+  check(await page.eval("document.querySelector('#pausa-missoes li').textContent === 'Turn the boss, open'"), 'trocar o idioma na pausa traduz as missões');
+  await page.press('#pausa [data-acao="idioma"]');
   await press(page, 'esc');
   await waitMode(page, 'jogando');
   await page.eval("Object.assign(__bio.game, { stars: 1, converted: 40, alertUnits: 179999 }); __bio.game.stats.boss = true; __bio.game.stats.guards = 3");
@@ -1495,6 +1498,24 @@ async function nights(browser, url) {
   await page.press('#pausa [data-acao="menu"]');
   await waitMode(page, 'menu');
   check(await page.eval("document.getElementById('mapas').textContent.includes('Pesadelo')"), 'o menu diz em que modo está');
+  await settled();
+
+  // última fase do Pesadelo
+  await page.eval(`(() => { const s = structuredClone(__bio.save); for (const id of ['feira', 'porto', 'rio', 'paris']) s.best[id + ':pesadelo'] = { stars: 1, converted: 50 }; localStorage.setItem('breu.save', JSON.stringify(s)); })()`);
+  await page.reload();
+  await page.press('#menu [data-acao="fases"]');
+  await waitMode(page, 'fases');
+  await page.press('#modos-fases [data-id="pesadelo"]');
+  await page.press('.fase[data-id="berlim"]');
+  await waitMode(page, 'jogando');
+  await settled();
+  await page.eval('Object.assign(__bio.game, { stars: 1, converted: 50, alertUnits: 179999 })');
+  await waitMode(page, 'resultado');
+  await settled();
+  check(await page.eval("document.getElementById('resultado-titulo').textContent === 'Pesadelo vencido' && document.getElementById('b-proxima').hidden"), 'o fim do Pesadelo tem título próprio');
+  await page.press('#resultado [data-acao="menu"]');
+  await waitMode(page, 'menu');
+  check(await page.eval("__bio.level.id === 'feira' && !__bio.level.nightmare"), 'depois do Pesadelo o menu volta à campanha');
   await settled();
 
   for (const [width, height] of [[360, 640], [844, 390]]) {

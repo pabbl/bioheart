@@ -293,6 +293,7 @@ export default {
   'stages.modes': 'Mode',
   'stages.campaign': 'Campaign',
   'nightmare.title': 'Nightmare',
+  'nightmare.complete': 'Nightmare cleared',
   'nightmare.text': 'More defenders, faster alert and a higher goal. Pays 50% more and keeps its own records.',
   'mission.title': 'Missions',
   'mission.how': 'Three per stage. They only count on a win and pay R$ 15 each, once per mode.',

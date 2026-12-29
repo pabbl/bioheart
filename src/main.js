@@ -422,6 +422,7 @@ function setLanguage(code) {
     hud.refresh(app.game);
     powers.update(app.game, null);
     news.reset(t('news.start', levelName()));
+    screens.missions(missionStatus(app.game));
     app.memo.text = '';
   }
   say(t('voice.language'));

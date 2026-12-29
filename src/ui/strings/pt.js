@@ -292,6 +292,7 @@ export default {
   'stages.modes': 'Modo',
   'stages.campaign': 'Campanha',
   'nightmare.title': 'Pesadelo',
+  'nightmare.complete': 'Pesadelo vencido',
   'nightmare.text': 'Mais defensores, alerta mais rápido e meta maior. Paga 50% a mais e guarda recordes próprios.',
   'mission.title': 'Missões',
   'mission.how': 'Cada fase tem três. Valem só na vitória e pagam R$ 15 cada, uma vez em cada modo.',

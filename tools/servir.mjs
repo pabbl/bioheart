@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Servidor estático local. Escuta só em 127.0.0.1 e só entrega o que o jogo usa:
-// index.html, css/ e src/. Todo o resto (.git, .claude, tests, docs) responde 404.
+// index.html, css/ e src/. Todo o resto (.git, tests, docs) responde 404.
 import { createServer } from 'node:http';
 import { readFile, realpath } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
