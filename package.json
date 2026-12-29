@@ -1,6 +1,6 @@
 {
   "name": "bioheart",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "description": "Jogo de estratégia em pixel art: solte a infecção e faça a horda crescer.",
   "private": true,
   "type": "module",
@@ -9,6 +9,7 @@
     "serve": "node tools/servir.mjs",
     "smoke": "node tools/smoke.mjs",
     "equilibrio": "node tests/equilibrio.js",
+    "curva": "node tools/curva.mjs",
     "acceptance": "node tools/acceptance-v030.mjs",
     "balance": "node tools/balance-v040.mjs"
   },

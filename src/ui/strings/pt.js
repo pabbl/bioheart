@@ -294,7 +294,7 @@ export default {
   'nightmare.title': 'Pesadelo',
   'nightmare.text': 'Mais defensores, alerta mais rápido e meta maior. Paga 50% a mais e guarda recordes próprios.',
   'mission.title': 'Missões',
-  'mission.how': 'Cada fase tem três. Valem só na vitória e pagam R$ 15 cada, uma vez.',
+  'mission.how': 'Cada fase tem três. Valem só na vitória e pagam R$ 15 cada, uma vez em cada modo.',
   'mission.done': 'cumprida',
   'mission.open': 'pendente',
   'mission.chefe': 'Transforme o chefe',

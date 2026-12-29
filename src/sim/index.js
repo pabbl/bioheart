@@ -250,6 +250,8 @@ function judge(state, events) {
     end(state, events);
     return;
   }
+  // defensor mordido ainda vai levantar: a missão e o dinheiro dele contam
+  if (state.actors.some((a) => a.role === 'guard' && a.mode === 'incubating')) return;
   const civilLeft = state.actors.some((a) => a.role === 'civil');
   if (civilLeft) {
     if (spreading(state)) return;

@@ -972,7 +972,7 @@ try {
   check(x.sectors,'setores têm tradução inglesa própria');
  }
  context='save e menu';
- const legacy={version:3,campaignGeneration:0,money:314,upgrades:{fuse:1,strain:1,longdark:0,dose:1,rastroDenso:0,olfato:0},best:{feira:{stars:1,converted:24},porto:{stars:1,converted:30},rio:{stars:1,converted:31}},settings:{sound:true,motion:true,musicVolume:0,effectsVolume:100},specials:{unlocked:['touro'],equipped:'touro'}};
+ const legacy={version:3,campaignGeneration:0,money:314,upgrades:{fuse:1,strain:1,longdark:0,dose:1,rastroDenso:0,olfato:0,presa:0,saque:0},best:{feira:{stars:1,converted:24},porto:{stars:1,converted:30},rio:{stars:1,converted:31}},settings:{sound:true,motion:true,musicVolume:0,effectsVolume:100},specials:{unlocked:['touro'],equipped:'touro'}};
  await page.eval(`localStorage.clear();localStorage.setItem('breu.save',${JSON.stringify(JSON.stringify(legacy))});localStorage.setItem('bioheart.music.v1','off')`);
  await page.reload();
  const idle=()=>page.until("!document.getElementById('queda').classList.contains('ativo')",'transição concluída');

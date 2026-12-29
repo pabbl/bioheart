@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { step, TICK_RATE } from '../src/sim/index.js';
 import { DEFENDER } from '../src/sim/config.js';
 import { bitesToFall } from '../src/sim/infection.js';
+import { missionsDone } from '../src/sim/missoes.js';
 import { LEVELS } from '../src/levels/index.js';
 import { nightmareOf } from '../src/levels/pesadelo.js';
 import { em, partida, correr, infectar, tipos } from './fase.js';
@@ -119,4 +120,16 @@ test('Pesadelo deriva da fase: mais defensores, mesma cidade, fase original inta
     assert.ok(hard.stars[0] > level.stars[0] && hard.stars[0] < hard.stars[1], level.id);
     assert.ok(new Set(hard.guards.map((g) => g.type)).size >= 2);
   }
+});
+
+test('o defensor já derrubado levanta antes de a partida acabar, mesmo sem civil sobrando', () => {
+  const { state, guard } = contato('atirador', { civilians: [em('morador', 60, 60), em('morador', 6, 6)], stars: [2, 3, 4], missions: [{ id: 'vigias', n: 1 }] });
+  // o último civil vira em 0,2 s; o defensor mordido só levanta depois
+  correr(state, 2, () => guard.mode === 'incubating');
+  Object.assign(state.actors.find((a) => a.role === 'civil'), { mode: 'incubating', t: 12 });
+  const events = correr(state, 8, () => state.status !== 'playing');
+  assert.equal(state.status, 'won');
+  assert.equal(guard.type, 'blindado');
+  assert.ok(tipos(events).indexOf('guard-converted') < tipos(events).indexOf('won'));
+  assert.deepEqual(missionsDone(state), ['vigias']);
 });

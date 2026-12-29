@@ -125,7 +125,7 @@
 // applyResult recebe {status,stars,converted,money} e devolve {data, gained}
 // (gained = prêmio do resultado + dinheiro que sobrou). UPGRADES mantém ids e formato.
 
-// --- versão 0.6 ---
+// --- versão 1.0 ---
 // ZombieType ganha 'blindado' (defensor derrubado). Defensores: 'vigia'|'choque'|'atirador', números em DEFENDER (config.js).
 // GameState ganha stats: {guards,boss,abilities,evolutions,doses}, contadores que as missões leem;
 //   fangs (Presa de aço) e dropBonus (Saque). Conversão de defensor não soma em converted.
