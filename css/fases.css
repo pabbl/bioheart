@@ -1,0 +1,55 @@
+/* Fases: cada mapa é um canal do circuito de câmeras. Fase fechada fica no chuvisco. */
+#fases { background: #130a10; }
+#fases .coluna { width: min(100%, 1240px); justify-content: center; gap: 22px; }
+.fases-topo { display: flex; align-items: center; gap: 8px 20px; border-bottom: 3px solid #bf3646; padding-bottom: 12px; }
+#fases h2 { font: 400 clamp(30px, 4vw, 44px)/1.1 var(--horror-face); color: var(--osso); }
+#fases-progresso { margin-left: auto; font: 700 15px/1.3 system-ui, sans-serif; color: #e7ccbc; }
+#fases .botao { min-height: 44px; font: 750 15px/1.25 system-ui, sans-serif; }
+
+#lista-fases { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+#lista-fases li { display: grid; }
+.fase {
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 5px 8px;
+  padding: 6px 6px 14px; text-align: left; min-width: 0;
+  background: #1e1018; border: 2px solid #85303e; box-shadow: 4px 5px #0b060b;
+  font: 600 14px/1.35 system-ui, sans-serif; color: #e7ccbc;
+}
+.fase > * { min-width: 0; overflow-wrap: anywhere; }
+.fase canvas { grid-column: 1 / -1; display: block; width: 100%; aspect-ratio: 16 / 9; background: #160b13; filter: brightness(.78) saturate(.9); }
+/* linhas de varredura do monitor */
+.fase::before {
+  content: ''; position: absolute; left: 6px; right: 6px; top: 6px; aspect-ratio: 16 / 9; pointer-events: none; z-index: 1;
+  background: repeating-linear-gradient(#0000 0 3px, #0b060b52 3px 4px);
+}
+.fase-numero { font: 700 13px/1.6 ui-monospace, monospace; color: #ff9580; padding-left: 4px; }
+.fase-numero::before { content: 'CAM '; }
+.fase-estado { justify-self: end; font: 700 12px/1.3 system-ui, sans-serif; padding: 2px 6px; background: #35222c; color: #e7ccbc; }
+.fase-nome { grid-column: 1 / -1; padding-inline: 4px; font: 400 24px/1.1 var(--horror-face); letter-spacing: .02em; color: var(--osso); }
+.fase-dado { grid-column: 1 / -1; padding-inline: 4px; }
+.fase-recorde { color: #ffce78; }
+.fase.vencida .fase-estado { background: #203628; color: #bce990; }
+.fase.atual { border-color: #f06058; background: #3a1220; }
+.fase.atual .fase-estado { background: #ffce78; color: #2b1010; }
+.fase.fechada { border-color: #4b2a36; background: #170e15; color: #bfa6a6; }
+.fase.fechada .fase-nome { color: #cbb5b5; }
+.fase.fechada .fase-numero { color: #bfa6a6; }
+.fase:enabled:is(:hover, :focus-visible) canvas { filter: none; }
+.fase:enabled:hover { background: #521d2a; }
+.fase:enabled:active { transform: translate(2px, 3px); box-shadow: 2px 2px #0b060b; }
+
+@media (max-width: 1080px) { #lista-fases { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1080px), (max-height: 520px) { #fases .coluna { justify-content: flex-start; } }
+@media (max-width: 620px) {
+  #fases .coluna { padding-inline: 14px; gap: 14px; }
+  #fases-progresso { font-size: 13px; }
+  .fases-topo { flex-wrap: wrap; }
+  #lista-fases { grid-template-columns: 1fr; gap: 10px; }
+  .fase { grid-template-columns: 124px auto 1fr; gap: 1px 8px; padding: 6px; }
+  .fase canvas { grid-column: 1; grid-row: 1 / span 5; align-self: start; }
+  .fase::before { right: auto; width: 124px; }
+  .fase-nome, .fase-dado { grid-column: 2 / -1; }
+  .fase-nome { font-size: 21px; }
+}
+
+/* deitado e baixo: a moldura de foco do botão principal não sobe no letreiro */
+@media (orientation: landscape) and (max-height: 520px) { #menu .principal { margin-top: 8px; } }

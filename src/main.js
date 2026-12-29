@@ -18,6 +18,7 @@ import { createNews } from './ui/news.js';
 import { civilKind, inspectable, personKind, personStatus } from './ui/people.js';
 import { coachText } from './ui/coach.js';
 import { createScreens } from './ui/screens.js';
+import { campaignStages } from './ui/stages.js';
 import { createTransition } from './ui/transition.js';
 import { t, td, applyDom, detectLang, setLang, storeLang, getLang } from './ui/i18n.js';
 
@@ -39,7 +40,9 @@ const storage = (() => {
   try {
     return window.localStorage;
   } catch {
-    return { getItem: () => null, setItem: () => { throw new Error('armazenamento bloqueado'); } };
+    // ler também falha: um null aqui pareceria save novo e apagaria o progresso da sessão
+    const blocked = () => { throw new Error('armazenamento bloqueado'); };
+    return { getItem: blocked, setItem: blocked };
   }
 })();
 
@@ -75,7 +78,7 @@ const locked = (run, refuse) => withSaveLock(navigator.locks, run, refuse);
 
 let scene = createScene(level);
 const app = {
-  mode: 'menu', // menu | como | melhorias | jogando | evoluir | pausa | resultado
+  mode: 'menu', // menu | fases | como | melhorias | jogando | evoluir | pausa | resultado
   back: 'menu',
   game: null,
   gained: 0,
@@ -243,7 +246,7 @@ function nextCampaignLevel(game = app.game) {
   if (game?.status !== 'won') return null;
   const later = LEVELS.slice(LEVELS.indexOf(game.level) + 1);
   // Se havia vitórias antigas (seletor livre), preserva-as. Nova campanha percorre todas as fases.
-  return (replaying ? later[0] : later.find(entry => !beaten(entry))) ?? null;
+  return (replaying ? later[0] : later.find(entry => !beaten(entry)) ?? unfinished()) ?? null;
 }
 
 // Chamado apenas entre partidas. Não troca o bairro que ainda está sendo jogado.
@@ -319,13 +322,12 @@ function advanceMatch() {
 function toMenu() {
   change(() => {
     refresh();
-    if (!syncCampaignAfterReset() && app.game?.status === 'won') {
-      const next = nextCampaignLevel();
-      if (next) changeCampaignLevel(next);
-      else {
-        replaying = true; // campanha concluída; o próximo ciclo preserva dinheiro, melhorias e recordes
-        changeCampaignLevel(LEVELS[0]);
-      }
+    if (!syncCampaignAfterReset()) {
+      const won = app.game?.status === 'won';
+      // desistir ou perder numa fase repetida também volta à campanha
+      const next = won ? nextCampaignLevel() : !replaying && beaten(level) ? unfinished() : level;
+      if (!next) replaying = true; // campanha concluída; o próximo ciclo preserva dinheiro, melhorias e recordes
+      changeCampaignLevel(next ?? LEVELS[0]);
     }
     app.game = null;
     app.back = 'menu';
@@ -578,6 +580,19 @@ function requestNewCampaign() {
 
 const ACTIONS = {
   jogar: startMatch,
+  fases() {
+    if (app.mode !== 'menu') return;
+    refresh();
+    if (syncCampaignAfterReset()) app.demo = newDemo();
+    app.back = 'menu';
+    screens.stages(campaignStages(LEVELS, save.best));
+    enter('fases');
+  },
+  'jogar-fase'(id) {
+    if (app.mode !== 'fases') return;
+    const stage = campaignStages(LEVELS, save.best).find(({ level: entry }) => entry.id === id);
+    if (stage && stage.state !== 'fechada') beginMatch(stage.level);
+  },
   reiniciar: startMatch,
   continuar: resume,
   encerrar() {
@@ -830,7 +845,7 @@ window.addEventListener('keydown', (e) => {
   const plain = !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey;
   if (e.code === 'Escape' && !e.repeat) {
     if (app.mode === 'pausa' || app.mode === 'evoluir') resume();
-    else if (['como', 'melhorias', 'configuracoes'].includes(app.mode)) ACTIONS.voltar();
+    else if (['fases', 'como', 'melhorias', 'configuracoes'].includes(app.mode)) ACTIONS.voltar();
     else return;
     e.preventDefault();
     e.stopImmediatePropagation();

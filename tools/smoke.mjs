@@ -1347,6 +1347,105 @@ async function sheet(browser, url) {
 }
 
 /** Campanha no navegador real: fixtures de encerramento apenas para evitar 6 partidas longas. */
+/** Tela Fases: liberação em ordem, repetir fase vencida e voltar à campanha. */
+async function stages(browser, url) {
+  context = 'fases';
+  const page = await openPage(browser, url);
+  await page.viewport(1366, 768);
+  await page.load(`${url}${QUERY}`);
+  await page.eval('localStorage.clear()');
+  await page.reload();
+  const open = async (touch = false) => {
+    await page.press('#menu [data-acao="fases"]', touch);
+    await waitMode(page, 'fases');
+  };
+  const list = () => page.eval("[...document.querySelectorAll('#lista-fases .fase')].map((b) => b.classList[1] + (b.disabled ? '' : '+')).join(' ')");
+  await open();
+  check(await list() === 'atual+ fechada fechada fechada fechada', 'save novo abre só a Feira', await list());
+  await page.eval("document.querySelectorAll('.fase')[1].click()");
+  await sleep(150);
+  check(await mode(page) === 'fases', 'fase fechada não começa');
+  await press(page, 'esc');
+  await waitMode(page, 'menu');
+
+  const save = { version: 3, campaignGeneration: 0, money: 50, upgrades: {}, best: { feira: { stars: 1, converted: 38 }, porto: { stars: 1, converted: 29 } }, settings: {}, specials: {} };
+  await page.eval(`localStorage.setItem('breu.save', ${JSON.stringify(JSON.stringify(save))})`);
+  await page.reload();
+  await open();
+  check(await list() === 'vencida+ vencida+ atual+ fechada fechada', 'vitórias abrem até a próxima', await list());
+  check(await page.eval("document.activeElement.dataset.id === 'rio'"), 'o foco começa na próxima fase');
+  await page.until("(() => { const c = document.querySelector('.fase canvas'); return c.getContext('2d').getImageData(90, 50, 1, 1).data[3] === 255; })()", 'a imagem do mapa é pintada');
+  await press(page, 'left');
+  check(await page.eval("document.activeElement.dataset.id === 'porto'"), 'setas percorrem as fases');
+
+  // repetir uma vencida e desistir volta para a fase da campanha
+  await page.press('.fase[data-id="feira"]');
+  await waitMode(page, 'jogando');
+  check(await page.eval("__bio.level.id === 'feira'"), 'a fase escolhida começa');
+  await page.until("!document.getElementById('queda').classList.contains('ativo')", 'transição concluída');
+  await press(page, 'esc');
+  await waitMode(page, 'pausa');
+  await page.press('#pausa [data-acao="menu"]');
+  await waitMode(page, 'menu');
+  check(await page.eval("__bio.level.id === 'rio'"), 'desistir da repetição volta à fase da campanha');
+
+  // vencer uma repetida oferece a fase da campanha, e o recorde não cai
+  await page.until("!document.getElementById('queda').classList.contains('ativo')", 'transição concluída');
+  await open();
+  await page.press('.fase[data-id="feira"]');
+  await waitMode(page, 'jogando');
+  await page.eval('__bio.game.stars = 1; __bio.game.converted = 24; __bio.game.alertUnits = 179999');
+  await waitMode(page, 'resultado');
+  await page.until("!document.getElementById('queda').classList.contains('ativo')", 'transição concluída');
+  check(await page.eval("document.getElementById('b-proxima').textContent.includes('Orla do Rio')"), 'a próxima é a fase ainda não vencida');
+  check(await page.eval('__bio.save.best.feira.converted === 38'), 'o recorde maior fica');
+  await page.press('#resultado [data-acao="menu"]');
+  await waitMode(page, 'menu');
+
+  for (const [width, height] of [[360, 640], [844, 390], [768, 1024]]) {
+    context = `fases ${width}x${height}`;
+    await page.viewport(width, height, { touch: true });
+    for (const lang of ['pt', 'en']) {
+      await page.load(`${url}${QUERY.replace('lang=pt', `lang=${lang}`)}`);
+      await open(true);
+      await sleep(300);
+      await layoutOk(page);
+      await touchTargets(page);
+      await page.shot(`fases-${width}-${lang}`);
+    }
+  }
+  await page.eval('localStorage.clear()');
+}
+
+/** Dados do site bloqueados: o jogo roda, avisa que não salva e guarda tudo na memória da sessão. */
+async function blockedStorage(browser, url) {
+  context = 'armazenamento bloqueado';
+  const page = await openPage(browser, url);
+  await page.viewport(1366, 768);
+  await page.send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('bloqueado', 'SecurityError'); } });" });
+  await page.load(`${url}${QUERY}`);
+  await page.press('#menu [data-acao="configuracoes"]');
+  const sounds = [];
+  for (let i = 0; i < 3; i++) {
+    await page.press('#configuracoes [data-acao="som"]');
+    await sleep(80);
+    sounds.push(await page.eval('__bio.save.settings.sound'));
+  }
+  check(sounds.join() === 'false,true,false', 'o som desliga e liga de novo', sounds.join());
+  await press(page, 'esc');
+  await page.press('#menu [data-acao="jogar"]');
+  await waitMode(page, 'jogando');
+  await page.eval('__bio.game.stars = 1; __bio.game.converted = 24; __bio.game.alertUnits = 179999');
+  await waitMode(page, 'resultado');
+  await page.until("!document.getElementById('queda').classList.contains('ativo')", 'transição concluída');
+  check(await page.eval("document.getElementById('resultado-aviso').textContent !== ''"), 'o resultado avisa que não salvou');
+  const gained = await page.eval('__bio.gained');
+  await page.press('#resultado [data-acao="menu"]');
+  await waitMode(page, 'menu');
+  check(gained > 0 && await page.eval('__bio.save.money') === gained, 'o dinheiro da sessão continua no caixa');
+  check(await page.eval("__bio.level.id === 'porto'"), 'a vitória abre a fase seguinte nesta sessão');
+}
+
 async function campaign(browser,url) {
   context='campanha inicial';
   const page=await openPage(browser,url);
@@ -1429,7 +1528,10 @@ async function campaign(browser,url) {
   await forceOutcome(true);await resultScreen('berlim',5,true,null,true);await checkRecord('berlim',1);
   const allWon=await page.eval('JSON.stringify(__bio.save.best)');
   const bankWon=await bank();
-  await goMenu();await checkStage('feira',1);
+  await page.press('#b-denovo');await waitMode(page,'jogando');await transitionDone();
+  await press(page,'esc');await waitMode(page,'pausa');
+  await page.press('#pausa [data-acao="menu"]');await waitMode(page,'menu');await transitionDone();
+  await checkStage('feira',1);
   check(await page.eval("/Repetir campanha/.test(document.getElementById('mapas').textContent)"),'campanha concluída permite replay');
   check(await page.eval('JSON.stringify(__bio.save.best)')===allWon&&await bank()===bankWon,'replay preserva vitórias e dinheiro');
   await startGame('feira',1);await page.shot('camp-feira-personagens');
@@ -2066,6 +2168,8 @@ async function main() {
       candidata: () => candidate(browser,url),
       v040: () => v040(browser,url),
       multiaba: () => multiTab(browser,url),
+      fases: () => stages(browser, url),
+      bloqueado: () => blockedStorage(browser, url),
       campanha: () => campaign(browser, url),
       especiais: () => specialShop(browser, url),
       configuracoes: () => settingsProbe(browser,url),

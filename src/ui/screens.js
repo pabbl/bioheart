@@ -1,6 +1,7 @@
 // Telas sobre a cidade: menu, como jogar, melhorias, pausa, resultado e a gaveta de evoluções.
 import { implantIcon } from '../render/implants.js';
 import { specialPortrait } from '../render/specimens.js';
+import { paintFeed, FEED_W, FEED_H } from '../render/stage-feed.js';
 import { createTitle, TITLE_W, TITLE_H } from './title.js';
 import { createCameraFeed } from './camera-feed.js';
 import { drawRule, drawCitizen } from './demos.js';
@@ -9,7 +10,7 @@ import { abilityName, powerIconURL, ABILITY_KEYS } from './powers.js';
 import { ABILITIES, SPECIALS } from '../sim/catalogo.js';
 import { RULES, ZOMBIE } from '../sim/config.js';
 
-const NAMES = ['menu', 'como', 'melhorias', 'configuracoes', 'pausa', 'resultado', 'evoluir'];
+const NAMES = ['menu', 'fases', 'como', 'melhorias', 'configuracoes', 'pausa', 'resultado', 'evoluir'];
 
 export function createScreens(doc, { onAction }) {
   const $ = (id) => doc.getElementById(id);
@@ -32,6 +33,7 @@ export function createScreens(doc, { onAction }) {
   let open = null;
   let result = null;
   let time = 0;
+  let feeds = []; // imagens da tela Fases à espera de pintura, uma por quadro
 
   doc.addEventListener('click', (e) => {
     const button = e.target.closest('[data-acao]');
@@ -39,11 +41,13 @@ export function createScreens(doc, { onAction }) {
   });
   // setas também percorrem as opções da tela aberta
   doc.addEventListener('keydown', (e) => {
-    if (!open || (e.code !== 'ArrowDown' && e.code !== 'ArrowUp')) return;
+    if (!open) return;
+    const forward = e.code === 'ArrowDown' || (open === 'fases' && e.code === 'ArrowRight');
+    if (!forward && e.code !== 'ArrowUp' && !(open === 'fases' && e.code === 'ArrowLeft')) return;
     if (open === 'como' || e.target?.matches?.('input[type=range]')) return; // texto e sliders usam setas nativas
     const list = [...sections[open].querySelectorAll('button:not(:disabled)')].filter((b) => b.getClientRects().length);
     if (!list.length) return;
-    const step = e.code === 'ArrowDown' ? 1 : -1;
+    const step = forward ? 1 : -1;
     const at = list.indexOf(doc.activeElement);
     list[(at + step + list.length) % list.length].focus();
     e.preventDefault();
@@ -82,6 +86,46 @@ export function createScreens(doc, { onAction }) {
     menu(save, level) {
       const name = td('levels', level.id, 'name', level.name);
       if ($('recorde')) $('recorde').textContent = name;
+    },
+    stages(list) {
+      const done = list.filter((stage) => stage.state === 'vencida').length;
+      $('fases-progresso').textContent = t('stages.progress', done, list.length);
+      const focus = list.find((stage) => stage.state === 'atual') ?? list[0];
+      feeds = [];
+      $('lista-fases').replaceChildren(...list.map((stage, i) => {
+        const { level, state, record } = stage;
+        const text = (className, content) => {
+          const span = doc.createElement('span');
+          span.className = className;
+          span.textContent = content;
+          return span;
+        };
+        const button = doc.createElement('button');
+        button.type = 'button';
+        button.className = `fase ${state}`;
+        button.dataset.acao = 'jogar-fase';
+        button.dataset.id = level.id;
+        button.disabled = state === 'fechada';
+        button.toggleAttribute('data-foco', stage === focus);
+        const feed = doc.createElement('canvas');
+        feed.width = FEED_W;
+        feed.height = FEED_H;
+        feed.setAttribute('aria-hidden', 'true');
+        feeds.push(() => paintFeed(feed, stage));
+        const total = level.civilians.reduce((sum, group) => sum + group.count, 0);
+        button.append(
+          feed,
+          text('fase-numero', String(i + 1).padStart(2, '0')),
+          text('fase-estado', t(`stages.${state}`)),
+          text('fase-nome', td('levels', level.id, 'name', level.name)),
+          text('fase-dado', state === 'fechada' ? t('stages.unlock') : t('stages.goal', level.stars[0], total)),
+        );
+        if (state !== 'fechada') button.append(text('fase-dado', t('stages.boss', t(`boss.${level.boss.id}`))));
+        if (record) button.append(text('fase-dado fase-recorde', t('stages.record', record)));
+        const item = doc.createElement('li');
+        item.append(button);
+        return item;
+      }));
     },
     how(level, back) {
       // Apagões são instruções de mapas que ainda permitem cortes.
@@ -302,6 +346,7 @@ export function createScreens(doc, { onAction }) {
         title.update(dt, still);
         camera.update(dt, still);
       }
+      else if (open === 'fases') feeds.shift()?.();
       else if (open === 'como') {
         const t = still ? 900 : time;
         if (!sections.como.querySelector('.regra-central').hidden) {
